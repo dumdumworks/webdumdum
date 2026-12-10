@@ -430,7 +430,7 @@ export function tallerTeamBuilding(i, { locales, seo, ldGlobal, raiz }) {
       "<strong>Falling backwards</strong> and waiting for your workmates to catch you can be alright, but <strong>you can't eat that</strong> afterwards. <strong>You can't eat the post-its</strong> from that game where you stick words on your forehead either. And <strong>you can't make dumplings out of paintball pellets</strong>. However, <strong>at DUM DUM™'s dumpling workshop</strong> you learn to make things, you cook in teams and, on top of that, you end up eating it. <strong>What a plan, honestly</strong>.")}</p>
   </div>
   <div class="ev-hero-cta">
-    <a class="btn red" href="${i.ruta("/eventos")}#contact-eventos"><span class="btn-label">${esc(t("Pedir presupuesto", "Get a quote"))}</span><span class="btn-arrow">→</span></a>
+    <a class="btn red" href="${i.ruta("/eventos")}#contact-eventos" data-campana-taller><span class="btn-label">${esc(t("Pedir presupuesto", "Get a quote"))}</span><span class="btn-arrow">→</span></a>
     <a class="btn" href="${esc(DOSSIER[i.lang])}" target="_blank" rel="noreferrer"><span class="btn-label">${esc(t("Descargar dossier", "Download dossier"))}</span><span class="btn-arrow">↓</span></a>
   </div>
 </section>
@@ -463,7 +463,7 @@ export function tallerTeamBuilding(i, { locales, seo, ldGlobal, raiz }) {
       `<strong>${esc("¿El precio?")}</strong> ${esc("Te lo damos en cuanto nos cuentes cuántos sois.")}`,
       `<strong>${esc("The price?")}</strong> ${esc("We'll give it to you the moment you tell us how many you are.")}`
     )}</p>
-    <a class="btn red" href="${i.ruta("/eventos")}#contact-eventos"><span class="btn-label">${esc(t("Pedir presupuesto", "Get a quote"))}</span><span class="btn-arrow">→</span></a>
+    <a class="btn red" href="${i.ruta("/eventos")}#contact-eventos" data-campana-taller><span class="btn-label">${esc(t("Pedir presupuesto", "Get a quote"))}</span><span class="btn-arrow">→</span></a>
   </div>
   <div class="hr taller2-esencial-filete" aria-hidden="true"></div>
 </section>

@@ -23,7 +23,29 @@ function referencia() {
   return String(d.getFullYear()).slice(-2) + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + c;
 }
 
+const CAMPANA_TALLER_META = Object.freeze({
+  utm_source: "meta", utm_medium: "paid_social", utm_campaign: "team_building_web",
+});
+const MARCA_TALLER_META = "meta_paid_social_team_building_web";
+
+export function esCampanaTallerMeta(search) {
+  const params = new URLSearchParams(search);
+  return Object.entries(CAMPANA_TALLER_META).every(([k, v]) =>
+    params.getAll(k).length === 1 && params.get(k) === v);
+}
+
+export function atribuirEnlacesTaller(doc = document, loc = location) {
+  if (!esCampanaTallerMeta(loc.search)) return;
+  for (const enlace of doc.querySelectorAll("a[data-campana-taller]")) {
+    const destino = new URL(enlace.href, loc.href);
+    if (destino.origin !== loc.origin) continue;
+    for (const [k, v] of Object.entries(CAMPANA_TALLER_META)) destino.searchParams.set(k, v);
+    enlace.href = destino.href;
+  }
+}
+
 export function formulario() {
+  atribuirEnlacesTaller();
   const form = $("[data-formulario]");
   if (!form) return;
   const ok = $("[data-formulario-ok]");
@@ -66,6 +88,7 @@ export function formulario() {
           subject: [form.elements.nombre?.value, form.elements.empresa?.value, "Evento en DUM DUM :)"].map(value => String(value || "").replace(/[\r\n\x00-\x1f|]/g, " ").trim().slice(0, 80)).filter(Boolean).join(" | ").slice(0, 200),
           from_name: form.dataset.origen,
           botcheck: form.elements.botcheck.checked,   // un bot que lo marque se descarta en Web3Forms
+          ...(esCampanaTallerMeta(location.search) ? { "Web campaign": MARCA_TALLER_META } : {}),
           "Referencia": ref,
           ...Object.fromEntries(campos.map((el) => [el.dataset.etiqueta, el.value.trim()])),
           replyto: form.elements.email.value.trim(),
