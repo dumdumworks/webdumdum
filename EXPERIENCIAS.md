@@ -17,7 +17,13 @@ Configurar solo en el servidor aislado, sin publicar valores en el repositorio n
 
 Las peticiones usan JSON, POST y el mismo origen. Los dominios comerciales están bloqueados. No configurar secretos de forma global para todas las ramas de vista previa. El token de Square y las claves de administración permanecen fuera de Pages. Los avisos firmados se gestionan por separado.
 
-## Prueba manual
+## Ensayo conjunto local
+
+Compilar la web y arrancar el entorno de integración desde el proyecto de administración. El servidor de pruebas inyecta la configuración en tiempo de ejecución. En local, el destino también debe ser local. No configurar variables en Pages ni iniciar un despliegue. El simulador permite aprobar y rechazar la operación sin datos de tarjeta.
+
+Comprobar el flujo en ambos idiomas. Si se pierde la respuesta del bloqueo, pulsar «Actualizar estado» para recuperar la misma reserva. Abrir la reserva en dos pestañas, pagar en una y pulsar «Liberar plazas» en la otra. Debe seguir confirmada y conservar el mismo enlace privado. Solicitar la cancelación, devolver desde Agenda y volver a consultar el estado.
+
+## Prueba manual con Square Sandbox en un entorno separado
 
 1. Revisar la navegación en móvil y escritorio en ES y EN. Comprobar el enlace de Evento privado y el de plazas.
 2. Probar sin servidor, con sesión agotada y con el último cupo. Liberar y volver a consultar.

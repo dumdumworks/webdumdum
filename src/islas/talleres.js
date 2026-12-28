@@ -222,36 +222,49 @@ function form(s) {
   f.onsubmit = (e) => {
     e.preventDefault();
     guard(async () => {
-      let b;
-      try {
-        b = await api("hold", {
-          ...Object.fromEntries(new FormData(f)),
-          ...group(),
-          session: s.id,
-          token,
-          campaign:
-            new URLSearchParams(location.search).get("utm_campaign") || "",
-        });
-      } catch (err) {
-        if (["full", "closed"].includes(err.message)) {
-          await dates();
-          alertBox.textContent = t(
-            "La disponibilidad o el precio han cambiado.",
-            "Availability or price has changed.",
-          );
-        } else
-          alertBox.textContent =
-            err.message === "invalid"
-              ? t("Revisa tus datos.", "Check your details.")
-              : unavailable;
-        return;
-      }
-      setKey({ id: b.id, token });
-      if (b.session) await booking(b);
-      else await restore();
+      const request = {
+        ...Object.fromEntries(new FormData(f)),
+        ...group(),
+        session: s.id,
+        token,
+        campaign:
+          new URLSearchParams(location.search).get("utm_campaign") || "",
+      };
+      await hold(request);
     });
   };
   button(back, dates);
+}
+
+// Si se perdió la respuesta, el OS puede haber guardado ya la reserva.
+// Repetir exactamente el mismo grupo, contacto y token hasta conocer el estado.
+async function hold(request) {
+  const fields = panel.querySelectorAll("input,select");
+  fields.forEach((field) => (field.disabled = true));
+  let b;
+  try {
+    b = await api("hold", request);
+  } catch (err) {
+    if (["full", "closed"].includes(err.message)) {
+      await dates();
+      alertBox.textContent = t(
+        "La disponibilidad o el precio han cambiado.",
+        "Availability or price has changed.",
+      );
+    } else if (err.message === "invalid" && fields.length) {
+      fields.forEach((field) => (field.disabled = false));
+      alertBox.textContent = t("Revisa tus datos.", "Check your details.");
+    } else {
+      view(t("Comprobar el bloqueo", "Check your hold"));
+      text(t("No se ha iniciado el pago.", "Payment has not started."));
+      button(refresh, () => hold(request));
+      alertBox.textContent = unavailable;
+    }
+    return;
+  }
+  setKey({ id: b.id, token: request.token });
+  if (b.session) await booking(b);
+  else await restore();
 }
 
 const labels = {
@@ -322,8 +335,10 @@ async function booking(b) {
       );
     }
     button(t("Liberar plazas", "Release spots"), async () => {
-      await api("release", key);
-      await dates();
+      // Otra pestaña puede haber iniciado o completado el pago.
+      const current = await api("release", key);
+      if (current.state === "expired") await dates();
+      else await restore();
     });
   } else if (b.state === "paid") {
     text(

@@ -17,6 +17,7 @@ function call(op, options = {}) {
       method: "POST",
       headers: {
         origin: options.origin || origin,
+        "sec-fetch-site": options.site || "same-origin",
         "content-type": "application/json",
         cookie: "private=secret",
         authorization: "Bearer user",
@@ -35,7 +36,7 @@ function call(op, options = {}) {
 test("La web solo reenvía operaciones públicas sin credenciales del navegador", async (t) => {
   const send = t.mock.method(globalThis, "fetch", async (url, init) => {
     assert.equal(url, env.XP_SANDBOX_URL + "/functions/v1/experiences");
-    assert.equal(init.redirect, "error");
+    assert.equal(init.redirect, "manual");
     assert.equal(init.headers.cookie, undefined);
     assert.equal(init.headers.authorization, "Bearer anon");
     assert.equal(init.headers["x-xp-bridge"], "test-web");
@@ -76,6 +77,18 @@ test("La web solo reenvía operaciones públicas sin credenciales del navegador"
     404,
   );
   assert.equal((await call("list", { body: "[" })).status, 400);
+  assert.equal((await call("list", { site: "same-site" })).status, 403);
+  const local = "http://127.0.0.1:47827";
+  assert.equal(
+    (
+      await call("hold", {
+        host: local,
+        origin: local,
+        env: { XP_PREVIEW_ORIGIN: local },
+      })
+    ).status,
+    503,
+  );
   assert.equal((await call("hold", { body: "a".repeat(8193) })).status, 413);
   assert.equal(send.mock.calls.length, 0);
   for (const op of [
@@ -96,6 +109,14 @@ test("La web solo reenvía operaciones públicas sin credenciales del navegador"
   }
   send.mock.mockImplementation(async () => Response.json({ app: "live" }));
   assert.equal((await call("list")).status, 503);
+  send.mock.mockImplementation(async () => new Response("<html>error</html>"));
+  assert.equal((await call("pay")).status, 502);
+  send.mock.mockImplementation(async () =>
+    Response.redirect("https://elsewhere.invalid/", 307),
+  );
+  const redirect = await call("hold");
+  assert.equal(redirect.status, 502);
+  assert.equal(redirect.headers.has("location"), false);
 });
 
 test("El taller recibe solo sus scripts, ambos idiomas y enlaces separados para grupos", () => {

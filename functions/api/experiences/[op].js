@@ -36,6 +36,8 @@ export async function onRequest({ request, env, params }) {
   if (
     request.method !== "POST" ||
     request.headers.get("origin") !== origin ||
+    (request.headers.has("sec-fetch-site") &&
+      request.headers.get("sec-fetch-site") !== "same-origin") ||
     !/^application\/json(?:;|$)/i.test(
       request.headers.get("content-type") || "",
     )
@@ -45,8 +47,9 @@ export async function onRequest({ request, env, params }) {
     const target = new URL(env.XP_SANDBOX_URL);
     if (
       target.href !== target.origin + "/" ||
-      (!(local && ["127.0.0.1", "localhost"].includes(target.hostname)) &&
-        !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(target.origin))
+      (local
+        ? !["127.0.0.1", "localhost"].includes(target.hostname)
+        : !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(target.origin))
     )
       return reply(503);
     if (Number(request.headers.get("content-length")) > 8192) return reply(413);
@@ -69,7 +72,8 @@ export async function onRequest({ request, env, params }) {
       return reply(400);
     const result = await fetch(target.origin + "/functions/v1/experiences", {
       method: "POST",
-      redirect: "error",
+      // workerd admite manual, no error. Nunca reenviar las claves a otro destino.
+      redirect: "manual",
       signal: AbortSignal.timeout(20000),
       headers: {
         "content-type": "application/json",
@@ -80,7 +84,10 @@ export async function onRequest({ request, env, params }) {
       },
       body: JSON.stringify(input),
     });
-    const data = await result.json();
+    if (result.status >= 300 && result.status < 400) return reply(502);
+    const data = await result.json().catch(() => null);
+    if (!data || typeof data !== "object" || Array.isArray(data))
+      return reply(502);
     if (!result.ok)
       return reply(result.status, {
         error: ["full", "closed", "invalid"].includes(data?.error)
