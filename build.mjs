@@ -27,6 +27,7 @@ import { locales as paginaLocales, RUTA as RUTA_LOCALES } from "./src/html/pagin
 import { contacto, RUTA as RUTA_CONTACTO } from "./src/html/paginas/contacto.mjs";
 import { eventos, RUTA as RUTA_EVENTOS } from "./src/html/paginas/eventos.mjs";
 import { tallerTeamBuilding, RUTA as RUTA_TALLER } from "./src/html/paginas/taller-team-building.mjs";
+import { experiencias, talleres, XP, TALLERES } from "./src/html/paginas/experiencias.mjs";
 import { comidasEmpresa, RUTA as RUTA_COMIDAS_EMPRESA } from "./src/html/paginas/comidas-empresa.mjs";
 import { home, RUTA as RUTA_HOME } from "./src/html/paginas/home.mjs";
 import { noEncontrada, RUTA as RUTA_404 } from "./src/html/paginas/404.mjs";
@@ -71,6 +72,7 @@ const islasBuf = await empaquetar("src/islas/islas.js", {
   __AVISOS_JS__: JSON.stringify(avisosJsName), __AVISOS_CSS__: JSON.stringify(avisosCssName),
 });
 const islasName = publicar("islas", "js", islasBuf);
+const talleresName = publicar("talleres", "js", await empaquetar("src/islas/talleres.js"));
 
 // ── 2) CSS unido y MINIFICADO (styles.css sin el @import + styles-2.css) ──
 // Orden IMPORTANTE: styles-2 primero, replicando la cascada del @import original.
@@ -79,7 +81,7 @@ const islasName = publicar("islas", "js", islasBuf);
 // url(...) relativas, que siguen resolviendo desde /assets/ igual que antes.
 const css2 = rd("src/styles-2.css");
 const css1 = rd("src/styles.css").replace(/@import\s+url\(["']styles-2\.css["']\);\s*/i, "");
-const cssMin = await esbuild.transform(css2 + "\n" + css1, { loader: "css", minify: true });
+const cssMin = await esbuild.transform([css2, css1, rd("src/experiencias.css")].join("\n"), { loader: "css", minify: true });
 const cssBuf = Buffer.from(cssMin.code, "utf8");
 const cssName = `assets/dumdum.${hash8(cssBuf)}.css`;
 fs.writeFileSync(path.join(DIST, cssName), cssBuf);
@@ -110,7 +112,10 @@ function escribirPaginaHtml(render, ruta, lang, rutasEn) {
   const i = idioma(lang, rutasEn);
   const html = documento({
     i, ruta, ...render(i, DATOS_HTML),
-    analitica: ANALITICA, css: cssName, islas: islasName,
+    // Los enlaces privados de reserva no deben cargar etiquetas de medición.
+    analitica: ruta === TALLERES ? "" : ANALITICA, css: cssName,
+    pagoSandbox: ruta === TALLERES,
+    islas: ruta === TALLERES ? talleresName : islasName,
   });
   // Ninguna imagen de la página puede faltar (img/ se copia entero a dist/ en el paso 7).
   const faltan = [...html.matchAll(/(?:src|srcset|data-src|data-srcset)="([^"]+)"/g)]
@@ -132,6 +137,8 @@ const PAGINAS_HTML = {
   [RUTA_LOCAL("bernabeu")]: local("bernabeu"),
   [RUTA_EVENTOS]: eventos,
   [RUTA_TALLER]: tallerTeamBuilding,
+  [XP]: experiencias,
+  [TALLERES]: talleres,
   [RUTA_COMIDAS_EMPRESA]: comidasEmpresa,
   [RUTA_CONTACTO]: contacto,
 };
@@ -153,6 +160,8 @@ const FUENTES_SITEMAP = {
   [RUTA_LOCAL("bernabeu")]: ["src/html/paginas/local.mjs", "src/html/locales.mjs", "galerias.json"],
   [RUTA_EVENTOS]: ["src/html/paginas/eventos.mjs", "eventos.json", "galerias.json"],
   [RUTA_TALLER]: ["src/html/paginas/taller-team-building.mjs", "galerias.json"],
+  [XP]: ["src/html/paginas/experiencias.mjs"],
+  [TALLERES]: ["src/html/paginas/experiencias.mjs", "src/islas/talleres.js"],
   [RUTA_COMIDAS_EMPRESA]: ["src/html/paginas/comidas-empresa.mjs"],
   [RUTA_CONTACTO]: ["src/html/paginas/contacto.mjs", "src/html/locales.mjs"],
   [RUTA_MENU]: ["src/html/paginas/menu.mjs", "src/html/carta.mjs", "menu.json"],

@@ -15,9 +15,9 @@ import * as E from "./enlaces.mjs";
 // inducir a pedir online estando sentado) y las páginas de venta a empresas
 // (taller de team building y menús de empresa: el cliente va a pedir presupuesto,
 // no a pedir comida).
-const SIN_FLOTANTE = ["/menu", "/taller-team-building", "/comidas-empresa"];
+const SIN_FLOTANTE = ["/menu", "/taller-team-building", "/comidas-empresa", "/experiencias"];
 // "Reservar" de la barra móvil: solo las de empresa, por la misma razón.
-const SIN_RESERVAR_MOVIL = ["/taller-team-building", "/comidas-empresa"];
+const SIN_RESERVAR_MOVIL = ["/taller-team-building", "/comidas-empresa", "/experiencias"];
 
 export function esqueleto(i, ruta, locales, main) {
   return [
@@ -38,6 +38,7 @@ export function topbar(i, ruta) {
   const principales = [
     ["/menu", t("La carta", "Menu")],
     ["/locales", t("Locales", "Locations")],
+    ["/experiencias", t("Experiencias", "Experiences")],
     ["/eventos", t("Eventos", "Events")],
     ["/contacto", t("Contacto", "Contact")],
   ];
@@ -51,7 +52,7 @@ export function topbar(i, ruta) {
     enlace(principales[0]),
     `<a href="#" data-pide="domicilio">${esc(t("A domicilio", "Delivery"))}</a>`,
     enlaceExterno(E.TAKEAWAY_URL, "Take Away"),
-    enlace(principales[1]), enlace(principales[2]), enlace(principales[3]),
+    ...principales.slice(1).map(enlace),
     enlaceExterno(E.INSTAGRAM_URL, "Instagram"),
     enlaceExterno(E.SPOTIFY_URL, "DD*Radio"),
     `<a href="#" data-cookies>Cookies</a>`,

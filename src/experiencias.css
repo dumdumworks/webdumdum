@@ -1,0 +1,174 @@
+@media (min-width: 801px) and (max-width: 1160px) {
+  .topbar .nav-desktop {
+    gap: 12px;
+    font-size: 13px;
+  }
+  .topbar .topbar-left {
+    gap: 18px;
+  }
+  .topbar .right {
+    gap: 9px;
+  }
+}
+.xp {
+  margin: auto;
+  max-width: 1440px;
+  padding: 0 var(--gutter) 8vh;
+  line-height: 1.35;
+}
+.xp-home {
+  padding-top: max(110px, 14vh);
+}
+.xp-home h1 {
+  margin: 14px 0 42px;
+  font-size: clamp(36px, 10vw, 138px);
+}
+.xp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(24px, 5vw, 84px);
+}
+.xp img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.6;
+  object-fit: cover;
+}
+.xp p {
+  margin: 16px 0;
+  max-width: 52ch;
+}
+.xp h2,
+.xp-shop h1 {
+  font-size: clamp(30px, 3vw, 49px);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+.xp-home article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.xp-home .btn {
+  margin-top: auto;
+}
+.xp-shop nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px 0;
+  margin-bottom: 24px;
+  border-bottom: 1px solid;
+}
+.xp-shop .brand {
+  margin-right: auto;
+  font-size: clamp(18px, 3vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+}
+.xp-panel {
+  align-self: start;
+  background: #fff;
+  color: #211c19;
+  padding: clamp(16px, 3vw, 40px);
+  border: 1px solid;
+  min-width: 0;
+}
+.xp-panel .xp-flag {
+  margin: 0 0 20px;
+  color: #ae0719;
+}
+.xp-panel button,
+.xp-panel input,
+.xp-panel select,
+.xp-panel textarea {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  background: white;
+  border: 1px solid;
+  border-radius: 4px;
+  padding: 12px;
+  margin: 6px 0 12px;
+  box-sizing: border-box;
+}
+.xp-panel button {
+  cursor: pointer;
+  font-weight: 600;
+}
+.xp-panel button:hover {
+  background: #fff1eb;
+}
+.xp-panel .xp-cta {
+  color: white;
+  background: #cd0019;
+}
+.xp-panel .xp-cta:hover {
+  background: #aa0012;
+}
+.xp-panel button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.xp-panel label {
+  display: block;
+  font-size: 14px;
+}
+.xp-panel :focus-visible {
+  outline: 3px solid #135bcc;
+  outline-offset: 2px;
+}
+.xp-panel .xp-date {
+  display: flex;
+  justify-content: space-between;
+  text-align: left;
+  gap: 12px;
+  align-items: center;
+}
+.xp-date span {
+  text-align: right;
+  font-size: 14px;
+  white-space: pre;
+}
+.xp-panel small {
+  display: block;
+  margin-bottom: 12px;
+}
+#xp-alert {
+  color: #a40014;
+  margin: 0;
+}
+#xp:focus {
+  outline: none;
+}
+@media (max-width: 760px) {
+  .xp-home {
+    padding-top: 32px;
+  }
+  .xp-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .xp-shop nav {
+    font-size: 14px;
+    gap: 12px;
+    padding: 16px 0;
+    margin-bottom: 16px;
+  }
+  .xp-shop img {
+    aspect-ratio: 2.7;
+  }
+  .xp-shop p {
+    margin: 10px 0;
+  }
+  .xp-shop h1 {
+    margin-bottom: 10px;
+  }
+  .xp-shop:has(#xp-card) .xp-grid > section:first-child {
+    display: none;
+  }
+}
