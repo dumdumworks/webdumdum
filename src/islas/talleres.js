@@ -10,22 +10,67 @@ const money = (n) =>
 const spots = (n) =>
   n + " " + (n === 1 ? t("plaza", "spot") : t("plazas", "spots"));
 const madrid = { timeZone: "Europe/Madrid" };
-const when = (s) =>
-  new Date(s.starts).toLocaleString(locale, {
+const day = (s) =>
+  new Date(s.starts).toLocaleDateString(locale, {
     ...madrid,
     weekday: "short",
     day: "numeric",
     month: "short",
     year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }) +
-  " – " +
-  new Date(s.ends).toLocaleTimeString(locale, {
+  });
+const clock = (v) =>
+  new Date(v).toLocaleTimeString(locale, {
     ...madrid,
     hour: "2-digit",
     minute: "2-digit",
   });
+const hours = (s) => clock(s.starts) + " – " + clock(s.ends);
+const meal = (s) =>
+  s.product === "cena" ? t("Cena", "Dinner") : t("Comida", "Lunch");
+const when = (s) => {
+  const minutes = Math.round(
+    (Date.parse(s.ends) - Date.parse(s.starts)) / 60000,
+  );
+  const duration = [
+    minutes >= 60 && Math.floor(minutes / 60) + " h",
+    minutes % 60 && (minutes % 60) + " min",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    day(s) + " · " + meal(s) + "\n" + hours(s) + " · " + duration + " · Madrid"
+  );
+};
+
+// Use only the public session identifier. The receipt and buyer stay private.
+function calendar(s) {
+  const stamp = (value) =>
+    new Date(value).toISOString().replace(/[-:]|\.000/g, "");
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//DUM DUM//Experiencias//" + t("ES", "EN"),
+    "BEGIN:VEVENT",
+    "UID:" + s.id + "@dum-dum.es",
+    "DTSTAMP:" + stamp(Date.now()),
+    "DTSTART:" + stamp(s.starts),
+    "DTEND:" + stamp(s.ends),
+    "SUMMARY:DUM DUM · " +
+      t("Taller de dumplings", "Dumpling workshop") +
+      " + " +
+      meal(s),
+    "LOCATION:Blasco de Garay 10\\, Madrid",
+    "END:VEVENT",
+    "END:VCALENDAR",
+    "",
+  ].join("\r\n");
+  const link = document.createElement("a");
+  link.download = "dum-dum.ics";
+  link.className = "xp-calendar";
+  link.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
+  link.textContent = t("Añadir al calendario", "Add to calendar");
+  panel.append(link);
+}
 const panel = document.querySelector("#xp");
 const alertBox = document.querySelector("#xp-alert");
 const lang = document.querySelector("#xp-lang");
@@ -60,7 +105,7 @@ async function api(op, input = {}) {
   return result;
 }
 
-function view(title) {
+function view(title, step = "booking") {
   clearInterval(timer);
   if (card) {
     card.destroy().catch(() => {});
@@ -68,9 +113,16 @@ function view(title) {
   }
   alertBox.textContent = "";
   const heading = document.createElement("h2");
+  panel.dataset.step = step;
+  heading.id = "xp-title";
+  panel.setAttribute("aria-labelledby", heading.id);
   heading.textContent = title;
   panel.replaceChildren(heading);
-  if (document.activeElement !== document.body) panel.focus();
+  if (step !== "dates" || key) {
+    panel.focus({ preventScroll: true });
+    if (panel.getBoundingClientRect().top < 0)
+      panel.scrollIntoView({ block: "start" });
+  }
 }
 function text(value) {
   const el = document.createElement("p");
@@ -116,7 +168,7 @@ function setKey(value) {
 }
 async function dates() {
   setKey(null);
-  view(t("Reserva tu plaza", "Book your spot"));
+  view(t("Reserva tu plaza", "Book your spot"), "dates");
   try {
     config = await api("list");
   } catch {
@@ -144,27 +196,37 @@ async function dates() {
   if (!config.sessions.length)
     text(t("Próximamente, nuevas fechas.", "New dates coming soon."));
   for (const s of config.sessions) {
-    const row = button(
-      when(s) +
-        " · " +
-        (s.product === "cena" ? t("Cena", "Dinner") : t("Comida", "Lunch")),
-      () => form(s),
-      "xp-date",
+    const row = button("", () => form(s), "xp-date");
+    const label = (tag, value) => {
+      const el = document.createElement(tag);
+      el.textContent = value;
+      row.append(el);
+    };
+    label("strong", day(s));
+    label("b", money(s.price));
+    label("span", meal(s) + " · " + hours(s));
+    label(
+      "span",
+      !s.free
+        ? t("Completo", "Sold out")
+        : s.free === 1
+          ? t("Última plaza", "Last spot")
+          : spots(s.free),
     );
-    const detail = document.createElement("span");
-    detail.textContent =
-      money(s.price) +
-      "\n" +
-      (s.free ? spots(s.free) : t("Completo", "Sold out"));
-    row.append(detail);
     row.disabled = !s.free;
   }
-  text(t("Hora de Madrid · IVA incluido", "Madrid time · VAT included"));
+  if (config.sessions.length)
+    text(
+      t(
+        "Hora de Madrid · Precio por adulto con IVA",
+        "Madrid time · Adult price including VAT",
+      ),
+    ).className = "xp-hint";
   button(t("Actualizar fechas", "Refresh dates"), dates);
 }
 function form(s) {
-  view(t("Tu grupo", "Your group"));
-  text(when(s));
+  view(t("Tu grupo", "Your group"), "group");
+  text(when(s)).className = "xp-slot";
   const f = document.createElement("form");
   const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (v) =>
     v.toString(16).padStart(2, "0"),
@@ -196,6 +258,7 @@ function form(s) {
     s.child == null
       ? null
       : quantity("kids", t("Niños", "Children"), s.child, 0);
+  if (kids) f.classList.add("xp-family");
   input("name", t("Nombre", "Name"), "text", 100).autocomplete = "name";
   input("email", t("Correo electrónico", "Email"), "email", 254).autocomplete =
     "email";
@@ -209,6 +272,8 @@ function form(s) {
     500,
   );
   const total = document.createElement("p");
+  total.className = "xp-total";
+  total.setAttribute("role", "status");
   const submit = document.createElement("button");
   submit.className = "xp-cta";
   submit.textContent = t("Continuar a Square", "Continue to Square");
@@ -219,6 +284,14 @@ function form(s) {
   };
   f.onchange = () => {
     const g = group();
+    for (const [field, other] of [
+      [adults, g.kids],
+      [kids, g.adults],
+    ]) {
+      if (field)
+        for (const option of field.options)
+          option.disabled = Number(option.value) + other > s.free;
+    }
     submit.disabled = g.adults + g.kids > s.free;
     total.textContent = submit.disabled
       ? t("No hay suficientes plazas.", "Not enough spots.")
@@ -237,7 +310,7 @@ function form(s) {
         ...Object.fromEntries(new FormData(f)),
         ...group(),
         session: s.id,
-          language: en ? "en" : "es",
+        language: en ? "en" : "es",
         token,
         campaign:
           new URLSearchParams(location.search).get("utm_campaign") || "",
@@ -301,9 +374,14 @@ async function sync() {
   await booking(b);
 }
 async function booking(b) {
-  view(labels[b.state] || t("En revisión", "Under review"));
-  if (b.session) text(when(b.session));
-  text(spots(b.adults + b.kids) + " · " + money(b.amount));
+  view(labels[b.state] || t("En revisión", "Under review"), b.state);
+  if (b.session) text(when(b.session)).className = "xp-slot";
+  text(
+    spots(b.adults + b.kids) +
+      " · " +
+      money(b.amount) +
+      t(" · IVA incluido", " · VAT included"),
+  ).className = "xp-total";
   if (b.state === "held" && b.paused) {
     text(
       t(
@@ -314,6 +392,7 @@ async function booking(b) {
     releaseButton();
   } else if (b.state === "held") {
     const countdown = text("");
+    countdown.className = "xp-clock";
     const mount = document.createElement("div");
     mount.id = "xp-card";
     panel.append(mount);
@@ -348,6 +427,10 @@ async function booking(b) {
           ":" +
           String(seconds % 60).padStart(2, "0");
         if (!seconds) {
+          countdown.textContent = t(
+            "Tiempo agotado. Actualiza el estado de la reserva.",
+            "Time is up. Refresh your booking status.",
+          );
           pay.disabled = true;
           clearInterval(timer);
         }
@@ -368,10 +451,22 @@ async function booking(b) {
         "Save this private link to check your booking.",
       ),
     );
-    button(t("Copiar enlace privado", "Copy private link"), async () => {
-      await navigator.clipboard.writeText(location.href);
-      alertBox.textContent = t("Enlace copiado.", "Link copied.");
-    });
+    button(
+      t("Copiar enlace privado", "Copy private link"),
+      async () => {
+        try {
+          await navigator.clipboard.writeText(location.href);
+          alertBox.textContent = t("Enlace copiado.", "Link copied.");
+        } catch {
+          alertBox.textContent = t(
+            "Copia la dirección de esta página desde tu navegador.",
+            "Copy this page’s address from your browser.",
+          );
+        }
+      },
+      "xp-cta",
+    );
+    if (b.session && !b.cancellation_requested) calendar(b.session);
     if (b.cancellation_requested)
       text(
         t(
@@ -393,9 +488,23 @@ async function booking(b) {
           await sync();
         }
       });
-  } else if (["expired", "declined", "refunded"].includes(b.state))
-    button(back, dates);
-  else
+  } else if (["expired", "declined", "refunded"].includes(b.state)) {
+    if (b.state === "declined")
+      text(
+        t(
+          "El bloqueo ha terminado. Vuelve a elegir fecha para probar con otra tarjeta.",
+          "The hold has ended. Choose a date again to try another card.",
+        ),
+      );
+    if (b.state === "expired")
+      text(
+        t(
+          "Elige otra vez una fecha para comprobar las plazas disponibles.",
+          "Choose a date again to check availability.",
+        ),
+      );
+    button(back, dates, "xp-cta");
+  } else
     text(
       t(
         "No repitas el pago. Actualiza el estado en unos instantes.",

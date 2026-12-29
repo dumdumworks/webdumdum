@@ -68,6 +68,28 @@
   font-weight: 800;
   letter-spacing: -0.06em;
 }
+.xp-shop nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.xp-shop #xp-lang {
+  min-width: 40px;
+  justify-content: center;
+  border: 1px solid;
+  border-radius: 50%;
+}
+.xp-shop .xp-address span {
+  white-space: nowrap;
+}
+.xp-shop .xp-grid > section:first-child > p,
+.xp-home article p {
+  color: #382924;
+}
+.xp-shop .xp-grid > section:first-child > .xp-address,
+.xp-home article .tiny {
+  color: #b40018;
+}
 .xp-panel {
   align-self: start;
   background: #fff;
@@ -80,6 +102,7 @@
   margin: 0 0 20px;
   color: #ae0719;
 }
+.xp-panel .xp-calendar,
 .xp-panel button,
 .xp-panel input,
 .xp-panel select,
@@ -124,16 +147,77 @@
   outline-offset: 2px;
 }
 .xp-panel .xp-date {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   text-align: left;
-  gap: 12px;
+  gap: 6px 12px;
   align-items: center;
+  padding: 16px;
+  border-color: #bfb6ad;
+  font-variant-numeric: tabular-nums;
+}
+.xp-panel .xp-date:not(:disabled):hover,
+.xp-panel .xp-date:focus-visible {
+  border-color: #cd0019;
+}
+.xp-date strong::first-letter {
+  text-transform: uppercase;
+}
+.xp-date b {
+  text-align: right;
 }
 .xp-date span {
-  text-align: right;
   font-size: 14px;
-  white-space: pre;
+  font-weight: 500;
+}
+.xp-date span:last-child {
+  color: #235a39;
+  font-weight: 650;
+  text-align: right;
+}
+.xp-panel .xp-date:disabled span:last-child {
+  color: inherit;
+}
+.xp-panel .xp-slot {
+  white-space: pre-line;
+  font-weight: 550;
+  line-height: 1.55;
+}
+.xp-panel .xp-hint,
+.xp-panel .xp-clock {
+  font-size: 14px;
+}
+.xp-panel .xp-clock {
+  font-variant-numeric: tabular-nums;
+  color: #8d331c;
+}
+.xp-panel .xp-total {
+  padding: 12px 0;
+  border-block: 1px solid #d5ccc2;
+  font-weight: 650;
+  margin: 4px 0 12px;
+}
+.xp-panel .xp-calendar {
+  text-align: center;
+  font-weight: 600;
+}
+.xp-panel .xp-family {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+  align-items: end;
+}
+.xp-family > :not(:nth-child(-n + 2)) {
+  grid-column: 1 / -1;
+}
+.xp-panel [data-step="paid"] h2 {
+  color: #235a39;
+}
+.xp-panel [data-step="dates"] > button:last-child,
+.xp-panel #xp > button:not(.xp-cta, .xp-date):last-child {
+  border: 0;
+  text-decoration: underline;
+  margin-block: 0;
 }
 .xp-panel small {
   display: block;
@@ -155,8 +239,8 @@
   }
   .xp-shop nav {
     font-size: 14px;
-    gap: 12px;
-    padding: 16px 0;
+    gap: 8px;
+    padding: 8px 0;
     margin-bottom: 16px;
   }
   .xp-shop img {
@@ -168,7 +252,32 @@
   .xp-shop h1 {
     margin-bottom: 10px;
   }
-  .xp-shop:has(#xp-card) .xp-grid > section:first-child {
+  .xp-shop:has(#xp[data-step]:not([data-step="dates"]))
+    .xp-grid
+    > section:first-child
+    :is(img, p:last-child) {
     display: none;
+  }
+  .xp-shop:has(#xp[data-step]:not([data-step="dates"])) .xp-grid {
+    gap: 14px;
+  }
+  .xp-shop:has(#xp[data-step]:not([data-step="dates"])) h1 {
+    font-size: 23px;
+    margin: 0;
+  }
+  .xp-shop .xp-address {
+    margin-top: 6px;
+  }
+}
+@media (max-width: 375px) {
+  .xp-shop {
+    padding-inline: 16px;
+  }
+  .xp-panel .xp-date {
+    padding: 12px;
+    column-gap: 6px;
+  }
+  .xp-date span {
+    font-size: 13px;
   }
 }

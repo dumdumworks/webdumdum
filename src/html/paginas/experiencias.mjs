@@ -61,7 +61,7 @@ export function talleres(i, data) {
     <div class="xp-grid">
       <section>
         ${photo("03-dumplings", "Dumplings")}
-        <p class="tiny">MADRID / CHAMBERÍ · BLASCO DE GARAY, 10</p>
+        <p class="tiny xp-address">MADRID / CHAMBERÍ · <span>BLASCO DE GARAY, 10</span></p>
         <h1>${t("Taller de dumplings.", "Dumpling workshop.")}</h1>
         <p>${t("Rellena, pliega y cocina tus dumplings. Después, compártelos con el grupo.", "Fill, fold and cook your dumplings. Then share them with the group.")}</p>
       </section>

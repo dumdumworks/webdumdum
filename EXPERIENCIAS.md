@@ -13,6 +13,12 @@ Para comprobar la versión informativa en local, establecer `XP_INFORMATION_ONLY
 3. Si falla el lanzamiento informativo, recuperar la última compilación aprobada de la web. No se requiere modificar la base de datos. El modo informativo está previsto para antes de abrir ventas.
 4. Si ya hay reservas, mantener las rutas de compra y los enlaces privados. Pausar primero las nuevas ventas desde el servicio, verificar que se pueden consultar y cancelar las reservas anteriores y completar los reembolsos. No sustituir el checkout por la página informativa mientras haya enlaces activos.
 
+## Revisión de la compra de prueba
+
+Comprobar el calendario a 320, 390, 768, 1024 y 1440 px. Cada opción muestra día, turno, hora de Madrid, tarifa y plazas. Con una plaza aparece «Última plaza» y sin disponibilidad se desactiva la opción. Verificar los dos idiomas. En móvil la fotografía deja sitio al formulario al elegir fecha. El selector limita la suma de adultos y niños y anuncia el importe con IVA. El servidor vuelve a validar el aforo y el precio.
+
+Tras el pago simulado, descargar la cita y comprobar su hora, ubicación y ausencia de datos de contacto o del enlace privado. Es una copia local que no se actualiza al cancelar. La descarga deja de ofrecerse al solicitar cancelación y al devolver. Probar también rechazo, bloqueo vencido, pérdida de conexión y regreso a las fechas. La ficha informativa conserva la consulta por correo y el acceso independiente a grupos privados.
+
 ## Desarrollo aislado
 
 Ejecutar la comprobación sobre la compilación que se va a revisar. El comando solo lee los archivos de `dist`. Comprueba las cuatro rutas, el selector de idioma, la caché, los recursos y la separación entre la ficha de consulta y la compra. Si se omite el modo, exige la versión informativa.
