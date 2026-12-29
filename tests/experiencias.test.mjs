@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { onRequest } from "../functions/api/experiences/[op].js";
+import { soloInformacion } from "../src/html/modo-experiencias.mjs";
 
 const origin = "https://qa.webdumdum.pages.dev";
 const env = {
+  XP_SANDBOX_PREVIEW: "1",
   XP_PREVIEW_ORIGIN: origin,
   XP_WEB_BRIDGE: "test-web",
   XP_ANON_JWT: "anon",
@@ -78,6 +80,19 @@ test("La web solo reenvía operaciones públicas sin credenciales del navegador"
   );
   assert.equal((await call("list", { body: "[" })).status, 400);
   assert.equal((await call("list", { site: "same-site" })).status, 403);
+  for (const settings of [
+    { XP_SANDBOX_PREVIEW: "" },
+    { XP_INFORMATION_ONLY: "1" },
+  ])
+    for (const op of [
+      "list",
+      "hold",
+      "pay",
+      "status",
+      "request-cancel",
+      "release",
+    ])
+      assert.equal((await call(op, { env: settings })).status, 404);
   const local = "http://127.0.0.1:47827";
   assert.equal(
     (
@@ -109,6 +124,12 @@ test("La web solo reenvía operaciones públicas sin credenciales del navegador"
   }
   send.mock.mockImplementation(async () => Response.json({ app: "live" }));
   assert.equal((await call("list")).status, 503);
+  send.mock.mockImplementation(async () =>
+    Response.json({ error: "limited", contact: "private" }, { status: 429 }),
+  );
+  const limited = await call("hold");
+  assert.equal(limited.status, 429);
+  assert.deepEqual(await limited.json(), { error: "limited" });
   send.mock.mockImplementation(async () => new Response("<html>error</html>"));
   assert.equal((await call("pay")).status, 502);
   send.mock.mockImplementation(async () =>
@@ -117,6 +138,21 @@ test("La web solo reenvía operaciones públicas sin credenciales del navegador"
   const redirect = await call("hold");
   assert.equal(redirect.status, 502);
   assert.equal(redirect.headers.has("location"), false);
+});
+
+test("En Pages solo la vista previa elegida puede compilar la compra", () => {
+  const preview = { ...env, CF_PAGES: "1", CF_PAGES_URL: origin };
+  assert.equal(soloInformacion({}), false);
+  assert.equal(soloInformacion({ XP_INFORMATION_ONLY: "1" }), true);
+  assert.equal(soloInformacion({ CF_PAGES: "1" }), true);
+  assert.equal(soloInformacion(preview), false);
+  for (const patch of [
+    { XP_SANDBOX_PREVIEW: "" },
+    { XP_INFORMATION_ONLY: "1" },
+    { CF_PAGES_URL: "https://otra.webdumdum.pages.dev" },
+    { CF_PAGES_URL: "https://webdumdum.pages.dev", XP_PREVIEW_ORIGIN: "https://webdumdum.pages.dev" },
+    { CF_PAGES_URL: "https://dum-dum.es", XP_PREVIEW_ORIGIN: "https://dum-dum.es" },
+  ]) assert.equal(soloInformacion({ ...preview, ...patch }), true);
 });
 
 test("El taller recibe solo sus scripts, ambos idiomas y enlaces separados para grupos", () => {
@@ -128,6 +164,24 @@ test("El taller recibe solo sus scripts, ambos idiomas y enlaces separados para 
     );
     for (const path of ["/experiencias/talleres", "/taller-team-building"])
       assert.ok(home.includes('href="' + prefix + path + '"'));
+    if (soloInformacion(process.env)) {
+      assert.match(page, /mailto:dumdum@dum-dum\.es\?subject=/);
+      assert.ok(page.includes(prefix ? "COMING SOON" : "PRÓXIMAMENTE"));
+      assert.ok(page.includes('href="' + prefix + '/taller-team-building"'));
+      assert.ok(
+        home.includes(prefix ? "Explore the workshop" : "Descubrir el taller"),
+      );
+      assert.match(page, /connect-src 'none'/);
+      assert.doesNotMatch(
+        page,
+        /<form|<input|<script src|sandbox|squarecdn|\/api\/experiences|googletagmanager|Cookiebot|XP_WEB_BRIDGE/i,
+      );
+      assert.equal(
+        readdirSync("dist/assets").some((f) => f.startsWith("talleres.")),
+        false,
+      );
+      continue;
+    }
     assert.match(page, /assets\/talleres\.[a-f0-9]+\.js/);
     for (const directive of ["form-action", "frame-src"]) {
       assert.ok(

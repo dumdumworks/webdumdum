@@ -28,6 +28,7 @@ import { contacto, RUTA as RUTA_CONTACTO } from "./src/html/paginas/contacto.mjs
 import { eventos, RUTA as RUTA_EVENTOS } from "./src/html/paginas/eventos.mjs";
 import { tallerTeamBuilding, RUTA as RUTA_TALLER } from "./src/html/paginas/taller-team-building.mjs";
 import { experiencias, talleres, XP, TALLERES } from "./src/html/paginas/experiencias.mjs";
+import { soloInformacion } from "./src/html/modo-experiencias.mjs";
 import { comidasEmpresa, RUTA as RUTA_COMIDAS_EMPRESA } from "./src/html/paginas/comidas-empresa.mjs";
 import { home, RUTA as RUTA_HOME } from "./src/html/paginas/home.mjs";
 import { noEncontrada, RUTA as RUTA_404 } from "./src/html/paginas/404.mjs";
@@ -36,6 +37,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(ROOT, "dist");
 // CF_PAGES solo existe en el build de Cloudflare: lo que dependa de esLocal no se publica.
 const esLocal = !process.env.CF_PAGES;
+const soloInfo = soloInformacion(process.env);
 const rd = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 const hash8 = (buf) => crypto.createHash("sha256").update(buf).digest("hex").slice(0, 8);
 
@@ -72,7 +74,7 @@ const islasBuf = await empaquetar("src/islas/islas.js", {
   __AVISOS_JS__: JSON.stringify(avisosJsName), __AVISOS_CSS__: JSON.stringify(avisosCssName),
 });
 const islasName = publicar("islas", "js", islasBuf);
-const talleresName = publicar("talleres", "js", await empaquetar("src/islas/talleres.js"));
+const talleresName = soloInfo ? null : publicar("talleres", "js", await empaquetar("src/islas/talleres.js"));
 
 // ── 2) CSS unido y MINIFICADO (styles.css sin el @import + styles-2.css) ──
 // Orden IMPORTANTE: styles-2 primero, replicando la cascada del @import original.
@@ -104,6 +106,7 @@ fs.writeFileSync(path.join(DIST, cssName), cssBuf);
 // El bloque Consent Mode → Cookiebot → GA va tal cual en cada <head>.
 const ANALITICA = rd("src/html/analitica.html").trimEnd();
 const DATOS_HTML = {
+  soloInfo,
   locales: LOCALES, seo: ROUTES_SEO, raiz: ROOT,
   galerias: JSON.parse(rd("galerias.json")), eventos: JSON.parse(rd("eventos.json")), carta: JSON.parse(rd("menu.json")),
   ldGlobal: JSON.parse(rd("src/html/ld-global.json")),

@@ -25,6 +25,8 @@ export async function onRequest({ request, env, params }) {
   const op = params.op;
   if (
     (!local && !preview) ||
+    env.XP_INFORMATION_ONLY === "1" ||
+    (preview && env.XP_SANDBOX_PREVIEW !== "1") ||
     origin !== env.XP_PREVIEW_ORIGIN ||
     !operations.has(op) ||
     pathname !== "/api/experiences/" + op ||
@@ -90,7 +92,7 @@ export async function onRequest({ request, env, params }) {
       return reply(502);
     if (!result.ok)
       return reply(result.status, {
-        error: ["full", "closed", "invalid"].includes(data?.error)
+        error: ["full", "closed", "invalid", "limited"].includes(data?.error)
           ? data.error
           : "unavailable",
       });

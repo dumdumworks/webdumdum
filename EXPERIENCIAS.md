@@ -2,6 +2,17 @@
 
 La portada /experiencias distingue las plazas individuales del taller privado. /experiencias/talleres carga únicamente su propio módulo y el SDK de tarjeta de Square Sandbox durante el bloqueo de plazas. Ambas rutas existen también bajo /en. Las fechas se muestran en hora de Madrid. La respuesta del servidor determina el precio y las plazas.
 
+## Publicación informativa y reversión
+
+En Pages la compilación genera por defecto la página informativa en español e inglés. La persona interesada puede abrir su propio correo con un asunto predefinido. No hay alta, lista de espera, reserva ni envío automático. El taller individual no incluye el módulo de pago, el SDK de Square ni scripts de medición. La ruta de talleres privados se mantiene independiente.
+
+Para comprobar la versión informativa en local, establecer `XP_INFORMATION_ONLY=1` al compilar y al ejecutar las pruebas. Usar la misma variable en ejecución para cerrar la API. Repetir después sin la variable para probar la compra local de Sandbox. Cada compilación sustituye el directorio de salida anterior.
+
+1. Comprobar `/experiencias`, `/experiencias/talleres` y ambas rutas bajo `/en`. Verificar el idioma, el enlace de consulta y el acceso a grupos privados.
+2. Confirmar que no hay un archivo `talleres.*.js` en los recursos informativos, ni peticiones de disponibilidad o pago en la página individual. Sin configuración de pruebas, las seis operaciones devuelven 404.
+3. Si falla el lanzamiento informativo, recuperar la última compilación aprobada de la web. No se requiere modificar la base de datos. El modo informativo está previsto para antes de abrir ventas.
+4. Si ya hay reservas, mantener las rutas de compra y los enlaces privados. Pausar primero las nuevas ventas desde el servicio, verificar que se pueden consultar y cancelar las reservas anteriores y completar los reembolsos. No sustituir el checkout por la página informativa mientras haya enlaces activos.
+
 ## Desarrollo aislado
 
 Ejecutar `npm ci`, `node build.mjs` y `node --test tests/*.test.mjs`. Un servidor estático sirve para revisar la portada y la indisponibilidad de las fechas. Para probar la compra se necesita además la Pages Function y el servicio de pruebas conectado a una base desechable.
@@ -10,6 +21,8 @@ Configurar solo en el servidor aislado, sin publicar valores en el repositorio n
 
 | Variable | Uso |
 | --- | --- |
+| XP_INFORMATION_ONLY | Con valor 1 fuerza el modo informativo y bloquea la API. Tiene prioridad sobre la vista previa. |
+| XP_SANDBOX_PREVIEW | Solo para una vista previa aislada, con valor 1 al compilar y ejecutar. En Pages la URL de compilación CF_PAGES_URL debe coincidir exactamente con XP_PREVIEW_ORIGIN. |
 | XP_PREVIEW_ORIGIN | Origen exacto sin barra final, incluido el puerto local |
 | XP_SANDBOX_URL | Origen del servicio de pruebas, sin ruta |
 | XP_ANON_JWT | JWT anónimo del entorno de prueba |

@@ -130,6 +130,17 @@ async function dates() {
     button(t("Actualizar fechas", "Refresh dates"), dates);
     return;
   }
+  if (config.paused) {
+    view(t("Reservas en pausa", "Bookings paused"));
+    text(
+      t(
+        "Las reservas existentes siguen disponibles desde su enlace privado.",
+        "You can still use your private link to manage an existing booking.",
+      ),
+    );
+    button(t("Actualizar fechas", "Refresh dates"), dates);
+    return;
+  }
   if (!config.sessions.length)
     text(t("Próximamente, nuevas fechas.", "New dates coming soon."));
   for (const s of config.sessions) {
@@ -251,6 +262,12 @@ async function hold(request) {
         "La disponibilidad o el precio han cambiado.",
         "Availability or price has changed.",
       );
+    } else if (err.message === "limited") {
+      await dates();
+      alertBox.textContent = t(
+        "Ya hay una solicitud en curso. Consulta tu reserva o espera a que termine el bloqueo.",
+        "A booking is already in progress. Check your booking or wait for the hold to expire.",
+      );
     } else if (err.message === "invalid" && fields.length) {
       fields.forEach((field) => (field.disabled = false));
       alertBox.textContent = t("Revisa tus datos.", "Check your details.");
@@ -286,7 +303,15 @@ async function booking(b) {
   view(labels[b.state] || t("En revisión", "Under review"));
   if (b.session) text(when(b.session));
   text(spots(b.adults + b.kids) + " · " + money(b.amount));
-  if (b.state === "held") {
+  if (b.state === "held" && b.paused) {
+    text(
+      t(
+        "Ventas en pausa. Puedes liberar las plazas o actualizar el estado.",
+        "Bookings paused. You can release your spots or refresh the status.",
+      ),
+    );
+    releaseButton();
+  } else if (b.state === "held") {
     const countdown = text("");
     const mount = document.createElement("div");
     mount.id = "xp-card";
@@ -334,12 +359,7 @@ async function booking(b) {
         "Card unavailable. Refresh status.",
       );
     }
-    button(t("Liberar plazas", "Release spots"), async () => {
-      // Otra pestaña puede haber iniciado o completado el pago.
-      const current = await api("release", key);
-      if (current.state === "expired") await dates();
-      else await restore();
-    });
+    releaseButton();
   } else if (b.state === "paid") {
     text(
       t(
@@ -382,6 +402,14 @@ async function booking(b) {
       ),
     );
   button(refresh, sync);
+}
+function releaseButton() {
+  button(t("Liberar plazas", "Release spots"), async () => {
+    // Otra pestaña puede haber iniciado o completado el pago.
+    const current = await api("release", key);
+    if (current.state === "expired") await dates();
+    else await restore();
+  });
 }
 async function charge(b) {
   let source;
