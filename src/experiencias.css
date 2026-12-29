@@ -82,6 +82,35 @@
 .xp-shop .xp-address span {
   white-space: nowrap;
 }
+.xp-shop .xp-copy {
+  min-width: 0;
+}
+.xp-home article {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.xp-panel .xp-enquiry {
+  display: block;
+  text-decoration: underline;
+  padding: 12px 0;
+  font-size: 15px;
+}
+.xp-panel .xp-agreement {
+  margin: 12px 0;
+  border-block: 1px solid #d5ccc2;
+  font-size: 15px;
+}
+.xp-agreement > summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.xp-panel select {
+  text-overflow: ellipsis;
+}
+.xp-panel .xp-date strong {
+  overflow-wrap: anywhere;
+}
 .xp-shop .xp-grid > section:first-child > p,
 .xp-home article p {
   color: #382924;
@@ -231,6 +260,16 @@
   outline: none;
 }
 @media (max-width: 760px) {
+  .xp-shop:has(#xp[data-step]:not([data-step="dates"]))
+    .xp-grid
+    > section:first-child
+    > .xp-copy
+    > :not(h1) {
+    display: none;
+  }
+  .xp-shop .xp-copy .xp-dish img {
+    width: 56px;
+  }
   .xp-home {
     padding-top: 32px;
   }

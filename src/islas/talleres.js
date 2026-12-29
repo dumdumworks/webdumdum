@@ -1,3 +1,9 @@
+import {
+  card as workshopCard,
+  el as node,
+  title as workshopTitle,
+} from "../../panel/ficha.js";
+import { EMAIL } from "../html/enlaces.mjs";
 const en = document.documentElement.lang === "en";
 const t = (es, english) => (en ? english : es);
 const locale = t("es-ES", "en-GB");
@@ -56,7 +62,12 @@ function calendar(s) {
     "DTSTART:" + stamp(s.starts),
     "DTEND:" + stamp(s.ends),
     "SUMMARY:DUM DUM · " +
-      t("Taller de dumplings", "Dumpling workshop") +
+      (
+        workshopTitle(s.spec, en) ||
+        t("Taller de dumplings", "Dumpling workshop")
+      )
+        .replace(/[\r\n]/g, " ")
+        .replace(/[\\,;]/g, "\\$&") +
       " + " +
       meal(s),
     "LOCATION:Blasco de Garay 10\\, Madrid",
@@ -72,6 +83,21 @@ function calendar(s) {
   panel.append(link);
 }
 const panel = document.querySelector("#xp");
+const intro = document.querySelector(".xp-shop .xp-grid > section:first-child");
+const staticIntro = [...intro.childNodes];
+let selected = new URLSearchParams(location.search).get("taller") || "";
+function enquiry(spec, subject) {
+  const link = node("a", subject, "xp-enquiry");
+  link.href =
+    "mailto:" +
+    EMAIL +
+    "?subject=" +
+    encodeURIComponent(subject + " · " + workshopTitle(spec, en));
+  panel.append(link);
+}
+function present(spec) {
+  intro.replaceChildren(...(spec ? [workshopCard(spec, en)] : staticIntro));
+}
 const alertBox = document.querySelector("#xp-alert");
 const lang = document.querySelector("#xp-lang");
 lang.addEventListener("click", () => {
@@ -168,6 +194,7 @@ function setKey(value) {
 }
 async function dates() {
   setKey(null);
+  present(null);
   view(t("Reserva tu plaza", "Book your spot"), "dates");
   try {
     config = await api("list");
@@ -193,16 +220,80 @@ async function dates() {
     button(t("Actualizar fechas", "Refresh dates"), dates);
     return;
   }
-  if (!config.sessions.length)
+  let sessions = config.sessions;
+  if (config.catalog?.length) {
+    const records = config.catalog;
+    const legacy = sessions.some((s) => !s.workshop);
+    const current =
+      records.find((w) => w.id === selected) ||
+      (legacy && selected === "original" ? null : records[0]);
+    if (selected && selected !== "original" && selected !== current?.id)
+      text(
+        t(
+          "Esa experiencia ya no está disponible. Puedes consultar otras fechas.",
+          "That workshop is unavailable. You can check other dates.",
+        ),
+      );
+    selected = current?.id || "original";
+    const url = new URL(location.href);
+    url.searchParams.set("taller", selected);
+    history.replaceState(null, "", url);
+    lang.search = "?taller=" + encodeURIComponent(selected);
+    const select = node("select");
+    const label = node("label", t("Experiencia", "Experience"));
+    for (const entry of records)
+      select.add(new Option(workshopTitle(entry.spec, en), entry.id));
+    if (legacy)
+      select.add(
+        new Option(
+          t("Otras fechas de dumplings", "Other dumpling dates"),
+          "original",
+        ),
+      );
+    select.value = selected;
+    select.onchange = () => {
+      selected = select.value;
+      guard(dates);
+    };
+    label.append(select);
+    panel.append(label);
+    sessions = sessions.filter((s) =>
+      current ? s.workshop === current.id : !s.workshop,
+    );
+    if (current) {
+      present(current.spec);
+      if (current.state !== "live" || !sessions.length) {
+        panel.querySelector("h2").textContent =
+          current.state === "paused"
+            ? t("Ventas en pausa", "Sales paused")
+            : t("Próximamente", "Coming soon");
+        text(
+          money(current.price) +
+            t(" por adulto · IVA incluido", " per adult · VAT included") +
+            " · " +
+            current.duration +
+            " min",
+        );
+      }
+    }
+  }
+  if (!sessions.length)
     text(t("Próximamente, nuevas fechas.", "New dates coming soon."));
-  for (const s of config.sessions) {
+  for (const s of sessions) {
     const row = button("", () => form(s), "xp-date");
     const label = (tag, value) => {
       const el = document.createElement(tag);
       el.textContent = value;
       row.append(el);
     };
-    label("strong", day(s));
+    label(
+      "strong",
+      day(s) +
+        (s.spec &&
+        s.edition !== config.catalog.find((w) => w.id === s.workshop)?.edition
+          ? t(" · Ver menú de la fecha", " · See date menu")
+          : ""),
+    );
     label("b", money(s.price));
     label("span", meal(s) + " · " + hours(s));
     label(
@@ -214,8 +305,26 @@ async function dates() {
           : spots(s.free),
     );
     row.disabled = !s.free;
+    if (!s.free && s.spec?.waitlist)
+      enquiry(
+        s.spec,
+        t("Consultar lista de espera", "Ask about the waitlist") +
+          " · " +
+          day(s) +
+          " " +
+          hours(s),
+      );
   }
-  if (config.sessions.length)
+  const voucher = config.catalog?.find((w) => w.id === selected);
+  if (voucher?.state === "live" && voucher.spec.vouchers)
+    enquiry(
+      voucher.spec,
+      t(
+        "Consultar uso de un bono antes de reservar",
+        "Ask about a voucher before booking",
+      ),
+    );
+  if (sessions.length)
     text(
       t(
         "Hora de Madrid · Precio por adulto con IVA",
@@ -225,8 +334,25 @@ async function dates() {
   button(t("Actualizar fechas", "Refresh dates"), dates);
 }
 function form(s) {
+  if (s.spec) present(s.spec);
   view(t("Tu grupo", "Your group"), "group");
   text(when(s)).className = "xp-slot";
+  if (s.spec) {
+    text(workshopTitle(s.spec, en)).className = "xp-slot";
+    const details = node("details", "", "xp-agreement");
+    details.append(
+      node(
+        "summary",
+        t(
+          "Programa, menú y condiciones de esta fecha",
+          "Schedule, menu and terms for this date",
+        ),
+      ),
+      workshopCard(s.spec, en, { compact: true }),
+    );
+    panel.append(details);
+  }
+  const maxSeats = Math.min(s.free, s.spec?.limit || s.free);
   const f = document.createElement("form");
   const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (v) =>
     v.toString(16).padStart(2, "0"),
@@ -249,7 +375,7 @@ function form(s) {
   };
   const quantity = (name, label, price, min) => {
     const field = input(name, label + " · " + money(price), "select");
-    for (let i = min; i <= s.free; i++)
+    for (let i = min; i <= maxSeats; i++)
       field.add(new Option(String(i), String(i)));
     return field;
   };
@@ -290,9 +416,9 @@ function form(s) {
     ]) {
       if (field)
         for (const option of field.options)
-          option.disabled = Number(option.value) + other > s.free;
+          option.disabled = Number(option.value) + other > maxSeats;
     }
-    submit.disabled = g.adults + g.kids > s.free;
+    submit.disabled = g.adults + g.kids > maxSeats;
     total.textContent = submit.disabled
       ? t("No hay suficientes plazas.", "Not enough spots.")
       : spots(g.adults + g.kids) +
@@ -310,6 +436,7 @@ function form(s) {
         ...Object.fromEntries(new FormData(f)),
         ...group(),
         session: s.id,
+        edition: s.edition,
         language: en ? "en" : "es",
         token,
         campaign:
@@ -374,7 +501,13 @@ async function sync() {
   await booking(b);
 }
 async function booking(b) {
+  if (b.session?.spec) {
+    present(b.session.spec);
+    selected = b.session.workshop;
+  }
   view(labels[b.state] || t("En revisión", "Under review"), b.state);
+  if (b.session?.spec)
+    text(workshopTitle(b.session.spec, en)).className = "xp-slot";
   if (b.session) text(when(b.session)).className = "xp-slot";
   text(
     spots(b.adults + b.kids) +

@@ -1,0 +1,74 @@
+.xp-copy {
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  text-align: left;
+  color: #25211e;
+  font-weight: 400;
+}
+.xp-copy > small {
+  display: block;
+  color: #a60c1e;
+  margin: 14px 0;
+  font: 600 12px/1.5 system-ui;
+  letter-spacing: 0.04em;
+}
+.xp-copy h1 {
+  font-size: clamp(28px, 3vw, 48px);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  margin: 12px 0;
+  color: #cc001b;
+}
+.xp-copy h3 {
+  margin: 18px 0 8px;
+  font-size: 17px;
+  font-weight: bold;
+}
+.xp-copy p {
+  white-space: pre-line;
+  margin: 10px 0;
+}
+.xp-copy .xp-facts {
+  font-size: 14px;
+}
+.xp-copy details {
+  border-top: 1px solid #d5ccc2;
+}
+.xp-copy summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 600;
+  min-height: 44px;
+}
+.xp-copy .xp-dish {
+  display: flex;
+  align-items: start;
+  gap: 14px;
+  margin: 12px 0;
+}
+.xp-copy .xp-dish img {
+  width: 72px;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.xp-copy .xp-dish p {
+  font-size: 14px;
+  margin: 2px 0;
+}
+.xp-copy .xp-dish > div {
+  min-width: 0;
+}
+.xp-copy > img,
+.xp-copy details > img,
+.xp-copy video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.6;
+  object-fit: cover;
+  margin: 8px 0;
+}
+.xp-copy video {
+  object-fit: contain;
+  background: #221d18;
+}

@@ -83,7 +83,7 @@ const talleresName = soloInfo ? null : publicar("talleres", "js", await empaquet
 // url(...) relativas, que siguen resolviendo desde /assets/ igual que antes.
 const css2 = rd("src/styles-2.css");
 const css1 = rd("src/styles.css").replace(/@import\s+url\(["']styles-2\.css["']\);\s*/i, "");
-const cssMin = await esbuild.transform([css2, css1, rd("src/experiencias.css")].join("\n"), { loader: "css", minify: true });
+const cssMin = await esbuild.transform([css2, css1, rd("src/experiencias.css"), rd("panel/ficha.css")].join("\n"), { loader: "css", minify: true });
 const cssBuf = Buffer.from(cssMin.code, "utf8");
 const cssName = `assets/dumdum.${hash8(cssBuf)}.css`;
 fs.writeFileSync(path.join(DIST, cssName), cssBuf);
@@ -106,6 +106,7 @@ fs.writeFileSync(path.join(DIST, cssName), cssBuf);
 // El bloque Consent Mode → Cookiebot → GA va tal cual en cada <head>.
 const ANALITICA = rd("src/html/analitica.html").trimEnd();
 const DATOS_HTML = {
+  catalogAsset: soloInfo ? null : publicar("catalogo-xp", "js", await empaquetar("src/islas/catalogo-xp.js")),
   soloInfo,
   locales: LOCALES, seo: ROUTES_SEO, raiz: ROOT,
   galerias: JSON.parse(rd("galerias.json")), eventos: JSON.parse(rd("eventos.json")), carta: JSON.parse(rd("menu.json")),

@@ -43,7 +43,8 @@ export function experiencias(i, data) {
       </article>
     </div>
   </section>`;
-  return page(i, data, XP, esqueleto(i, XP, data.locales, main));
+  const catalog = data.catalogAsset ? `<script src="/${data.catalogAsset}" defer></script>` : "";
+  return page(i, data, XP, esqueleto(i, XP, data.locales, main + catalog));
 }
 
 export function talleres(i, data) {

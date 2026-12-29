@@ -21,6 +21,16 @@ Tras el pago simulado, descargar la cita y comprobar su hora, ubicación y ausen
 
 ## Desarrollo aislado
 
+### Panel de Experiencias
+
+En el panel de pruebas, **Experiencias** permite crear y duplicar fichas, copiar platos de la carta, editar el programa y el menú, ordenar fotos, probar mensajes y recuperar versiones. **Guardar borrador** no cambia la publicación. **Vista previa** alterna idioma y ancho. **Publicar** permite elegir estado y convocatorias. Las sesiones con reservas quedan protegidas. Al cambiar una tarifa se conserva la de las fechas anteriores salvo que se elija explícitamente aplicar el cambio a fechas elegibles.
+
+El catálogo de pruebas solo se carga desde la portada y la página de talleres en modo de compra aislado. La compilación informativa mantiene el contenido estático y la consulta por correo. Las fichas visibles sin convocatorias elegibles no abren ventas. Los cambios de carta posteriores no modifican las copias ya creadas. La gestión de espera y bonos se limita a consultas por correo. El editor utiliza un catálogo independiente del almacenamiento de Carta y Avisos.
+
+Para el ensayo local, el servidor privado de pruebas sirve una copia del panel y gestiona su autorización. La API de compra solo admite las seis operaciones existentes. Para una vista previa remota independiente, los adaptadores `/api/xp-editor` y `/api/xp-media` exigen el origen exacto de la vista, el modo de Sandbox, Access verificado y una lista de correos autorizados en `XP_EDITOR_EMAILS`. El servidor necesita `XP_EDITOR_BRIDGE`, distinto de las claves de compra y administración. No poner esas variables en JavaScript ni en el repositorio. La subida opcional requiere un almacén independiente `XP_PREVIEW_PHOTOS`. Si falta, la subida queda desactivada. Nunca reutilizar datos ni recursos de producción para un ensayo.
+
+Se admiten imágenes JPEG, PNG y WebP y vídeos MP4 o WebM de hasta 8 MB en la galería. Usar material de prueba apto para visualizarse por URL. Las rutas de medios no son privadas. La ficha admite hasta 64 KiB por operación, 10 medios, 40 actividades y 60 platos. No cargar datos personales. No se ha configurado ni desplegado ninguna vista remota en esta revisión.
+
 Ejecutar la comprobación sobre la compilación que se va a revisar. El comando solo lee los archivos de `dist`. Comprueba las cuatro rutas, el selector de idioma, la caché, los recursos y la separación entre la ficha de consulta y la compra. Si se omite el modo, exige la versión informativa.
 
 | Compilación local | Comprobación tras ejecutar `node build.mjs` |
