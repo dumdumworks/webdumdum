@@ -1,11 +1,11 @@
-// Los tres diálogos de la topbar: "Pide ya" (recoger / a domicilio → local →
-// app), el selector de local para reservar y el widget de reservas de DISH.
+// Los tres diálogos de la topbar: "Pide ya" (recoger / a domicilio → app), el
+// selector de local para reservar y el widget de reservas de DISH.
 // El marcado ya está en la página (src/html/shell.mjs); aquí solo se muestra y
 // se oculta con `hidden`, se atrapa el foco y se monta el widget de DISH.
 //
 // Cualquier elemento de la página abre los modales con dos atributos:
 //   data-pide              → "Pide ya" desde el principio
-//   data-pide="domicilio"  → directo al selector de local
+//   data-pide="domicilio"  → directo a elegir app
 //   data-reservar          → reservar: selector de local
 //   data-reservar="slug"   → reservar directamente en ese local
 import { $, $$, emitir, atraparFoco } from "./nucleo.js";
@@ -64,16 +64,7 @@ export function abrirPide(paso) {
 function prepararPide() {
   pide = modal('[data-modal="pide"]');
   if (!pide) return;
-  $$("[data-ir]", pide.overlay).forEach((b) => b.addEventListener("click", () => {
-    // Al elegir local, las tarjetas de la última pantalla confirman cuál es y
-    // Uber Eats apunta a la tienda de ESE local (Glovo tiene una para todo Madrid).
-    if (b.dataset.local) {
-      const uber = $("[data-uber]", pide.overlay);
-      uber.href = uber.dataset["href" + b.dataset.local.charAt(0).toUpperCase() + b.dataset.local.slice(1)];
-      $$("[data-local-nombre]", pide.overlay).forEach((s) => { s.textContent = b.dataset.nombre; });
-    }
-    irA(b.dataset.ir);
-  }));
+  $$("[data-ir]", pide.overlay).forEach((b) => b.addEventListener("click", () => irA(b.dataset.ir)));
 }
 
 // ── Reservar ─────────────────────────────────────────────────
@@ -117,6 +108,9 @@ function prepararReservar() {
   reservar = modal('[data-modal="reservar"]');
   dish = modal('[data-modal="dish"]');
   if (!dish) return;
+  // La tarjeta de un local solo de eventos es un enlace: en /eventos es un ancla
+  // de la propia página, así que el selector se cierra a mano.
+  $$("a[href]", reservar.overlay).forEach((a) => a.addEventListener("click", () => reservar.cerrar()));
   // Al cerrar, el widget se desmonta: la próxima apertura arranca de cero.
   const cerrarDish = dish.cerrar;
   dish.cerrar = () => { cerrarDish(); desmontarDish($("[data-dish]", dish.overlay)); };

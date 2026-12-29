@@ -4,7 +4,7 @@
 // pages.jsx con las mismas clases. Lógica en islas/home.js (bajar, toast).
 // ─────────────────────────────────────────────────────────────
 import { esc, ldGlobalIdioma } from "../plantilla.mjs";
-import { esqueleto, specFoot } from "../shell.mjs";
+import { esqueleto, specFoot, reservaDe } from "../shell.mjs";
 import { mesEnCurso, dumplingsDisponibles, numeroALetra, mayuscInicial } from "../carta.mjs";
 import * as E from "../enlaces.mjs";
 
@@ -44,7 +44,7 @@ export function home(i, { locales, seo, ldGlobal, carta }) {
       </h1>
       <div class="hero-info hero-info-r">
         <div>${esc(L.chamberi.dirLineas.join(" ").toUpperCase())} — MADRID</div>
-        <div>${esc(L.bernabeu.dirLineas.join(" ").toUpperCase())} — MADRID</div>
+        <div>${esc(L.bernabeu.dirLineas.join(" ").toUpperCase())} — ${esc(t("EVENTOS", "EVENTS"))}</div>
       </div>
     </div>
     <div class="hero-actions hero-actions-4">
@@ -70,13 +70,13 @@ export function home(i, { locales, seo, ldGlobal, carta }) {
   </div>
   <div>
     <div class="tiny muted" style="margin-bottom:16px">/ ${esc(t("LOCALES", "LOCATIONS"))}</div>
-    <h2>${esc(t("Una casa en Chamberí.", "One home in Chamberí."))}<br><em ${ROJO}>${esc(t("Otra en Bernabéu.", "Another in Bernabéu."))}</em></h2>
+    <h2>${t("Restaurante en Chamberí.", "Restaurant in<br>Chamberí.")}<br><em ${ROJO}>${t("Eventos en Bernabéu.", "Events at<br>Bernabéu.")}</em></h2>
     <p class="body" style="margin-top:24px">${esc(t(
       "Dos garitos distintos, pero igual de rico, igual de majos e igual de desobedientes.",
       "Two different spots, but equally tasty, equally lovely, and equally disobedient."))}</p>
     <div class="row gap-m sistema-ctas" style="margin-top:32px">
       <a class="btn" href="#" data-reservar="chamberi">${esc(t("Reservar en Chamberí", "Book at Chamberí"))} →</a>
-      <a class="btn" href="#" data-reservar="bernabeu">${esc(t("Reservar en Bernabéu", "Book at Bernabéu"))} →</a>
+      <a class="btn" ${reservaDe(i, L.bernabeu)}>${esc(t("Reservar evento en Bernabéu", "Book an event at Bernabéu"))} →</a>
     </div>
   </div>
 </section>

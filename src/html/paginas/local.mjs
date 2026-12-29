@@ -5,7 +5,7 @@
 // de galerias.json. Es el LocalFicha de pages.jsx con las mismas clases.
 // ─────────────────────────────────────────────────────────────
 import { esc, ORIGIN, breadcrumbLd } from "../plantilla.mjs";
-import { esqueleto, specFoot } from "../shell.mjs";
+import { esqueleto, specFoot, reservaDe } from "../shell.mjs";
 import { mdInline, mdParas, anio } from "../texto.mjs";
 import { galeria } from "../galeria.mjs";
 
@@ -59,6 +59,16 @@ export const verboYNombre = (verbo, nombre) => `${esc(verbo)}<br class="br-btn">
 // Icono del teléfono del botón "Llamar a X"; lo comparte /locales.
 export const TEL_ICO = '<span class="call-ico-wrap"><svg class="tel-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>';
 
+// La línea de estado de un local: "abierto / cerrado" en vivo (isla estado.js)
+// o, si no es de comer, un fijo "Solo eventos". La comparte /locales.
+export function estadoLocal(i, L) {
+  const { t } = i;
+  if (L.soloEventos) return `<div class="row gap-s tiny estado-local"><span class="dot"></span> ${esc(t("Solo eventos", "Events only"))}</div>`;
+  return `<div class="row gap-s tiny estado-local" data-estado data-tramos="${L.tramos.map((x) => x.join("-")).join(",")}"
+    data-abierto="${esc(t("Abierto · cierra {h}h", "Open · closes {h}h"))}"
+    data-cerrado="${esc(t("Nos vemos a partir de las {h}h", "See you from {h}h"))}"></div>`;
+}
+
 // Las celdas van en paralelo y todas tienen que ocupar las mismas líneas: la
 // segunda línea y el secundario, si faltan, se rellenan con un espacio duro.
 const NBSP = "&nbsp;";
@@ -85,12 +95,15 @@ function jsonLd(L, url) {
     telephone: L.tel,
     servesCuisine: ["Dumplings", "Asiática", "Fusión"],
     priceRange: "€€",
-    acceptsReservations: true,
+    // Sin mesas no hay horario que anunciar: Google no debe mandar gente a comer.
+    acceptsReservations: !L.soloEventos,
     hasMenu: ORIGIN + "/menu",
     publicTransport: L.metro,
-    openingHoursSpecification: L.tramos.map(([ini, fin]) => ({
-      "@type": "OpeningHoursSpecification", dayOfWeek: DIAS, opens: hhmm(ini), closes: hhmm(fin),
-    })),
+    ...(!L.soloEventos && {
+      openingHoursSpecification: L.tramos.map(([ini, fin]) => ({
+        "@type": "OpeningHoursSpecification", dayOfWeek: DIAS, opens: hhmm(ini), closes: hhmm(fin),
+      })),
+    }),
     parentOrganization: { "@type": "Restaurant", name: "DUM DUM", url: ORIGIN + "/" },
     sameAs: ["https://www.instagram.com/dumdum.plings"],
   };
@@ -110,20 +123,18 @@ export function local(slug) {
     const metroLineas = [L.metro.split(" · ")[0] + " /", L.metro.split(" · ")[1]];
     const cercaLineas = lang === "en" ? (L.cerca.en || L.cerca.es) : L.cerca.es;
     const cercaCorta = L.cercaCorto ? tx(L.cercaCorto) : cercaLineas;
-    const horario = "13.00–15.39 / 20.00–22.39 · " + t("todos los días", "every day");
+    const horario = L.soloEventos ? t("Solo eventos, con reserva", "Events only, by booking")
+      : "13.00–15.39 / 20.00–22.39 · " + t("todos los días", "every day");
     const desde = anio(i, L.desde);
     const s = seo.find((r) => r.p === ruta);
     const url = ORIGIN + i.ruta(ruta);
-    const tramos = L.tramos.map((x) => x.join("-")).join(",");
 
     const main = `<div data-screen-label="local-${slug}">
 <section class="local-hero">
   <div class="tiny muted"><a href="${i.ruta("/locales")}" class="link-hover">[02] ${esc(t("Locales", "Locations"))}</a> · ${esc(L.nombre)}</div>
   <h1 class="h-display" style="margin-top:16px">${esc(tx(L.titular))}</h1>
   <p class="body local-entradilla">${mdInline(tx(L.entradilla))}</p>
-  <div class="row gap-s tiny estado-local" data-estado data-tramos="${tramos}"
-    data-abierto="${esc(t("Abierto · cierra {h}h", "Open · closes {h}h"))}"
-    data-cerrado="${esc(t("Nos vemos a partir de las {h}h", "See you from {h}h"))}"></div>
+  ${estadoLocal(i, L)}
 </section>
 
 <section class="local-cuerpo">
@@ -154,14 +165,16 @@ ${galeria(i, { fotos: (L.galeria && galerias[L.galeria]) || [], ratio: "3 / 4", 
       <div class="datos-rejilla">
         ${celdaDato("pin", t("Dirección", "Address"), L.dirLineas, "Madrid " + L.cp)}
         ${celdaDato("metro", t("Metro", "Metro"), metroLineas, tx(L.metroTiempo))}
-        ${celdaDato("hora", t("Horario", "Hours"), ["13.00–15.39", "20.00–22.39"], t("todos los días", "every day"))}
+        ${L.soloEventos
+          ? celdaDato("hora", t("Horario", "Hours"), [t("Solo", "Events"), t("eventos", "only")], t("con reserva", "by booking"))
+          : celdaDato("hora", t("Horario", "Hours"), ["13.00–15.39", "20.00–22.39"], t("todos los días", "every day"))}
         ${celdaDato("aforo", t("Aforo", "Capacity"), tx(L.aforoLineas))}
         ${celdaDato("cerca", t("Al lado", "Nearby"), cercaCorta, tx(L.cerca.tiempo))}
         ${celdaDato("desde", t("Abierto desde", "Open since"), [desde])}
       </div>
       <div class="local-acciones">
         <div class="locale-btns" style="margin-top:24px">
-          <a class="btn red" href="#" data-reservar="${slug}">${esc(t("Reservar", "Book"))} →</a>
+          <a class="btn red" ${reservaDe(i, L)}>${esc(L.soloEventos ? t("Reservar evento", "Book an event") : t("Reservar", "Book"))} →</a>
           <a class="btn btn-call-green" href="tel:${esc(L.tel)}" data-llamar data-humano="${esc(L.telHuman)}">${TEL_ICO}<span data-texto>${verboYNombre(t("Llamar a", "Call"), L.nombre)}</span></a>
         </div>
         <a class="btn btn-maps" href="${esc(L.mapa.replace("&output=embed", ""))}" target="_blank" rel="noreferrer">${esc(t("Ver en", "See on"))} Maps&nbsp;→</a>
