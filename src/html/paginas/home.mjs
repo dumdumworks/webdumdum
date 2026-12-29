@@ -70,7 +70,7 @@ export function home(i, { locales, seo, ldGlobal, carta }) {
   </div>
   <div>
     <div class="tiny muted" style="margin-bottom:16px">/ ${esc(t("LOCALES", "LOCATIONS"))}</div>
-    <h2>${esc(t("Una casa en Chamberí.", "One home in Chamberí."))}<br><em ${ROJO}>${esc(t("Otra en Bernabéu.", "Another in Bernabéu."))}</em></h2>
+    <h2>${t("Restaurante en Chamberí.", "Restaurant in<br>Chamberí.")}<br><em ${ROJO}>${t("Eventos en Bernabéu.", "Events at<br>Bernabéu.")}</em></h2>
     <p class="body" style="margin-top:24px">${esc(t(
       "Dos garitos distintos, pero igual de rico, igual de majos e igual de desobedientes.",
       "Two different spots, but equally tasty, equally lovely, and equally disobedient."))}</p>
