@@ -143,12 +143,17 @@ export const reservaDe = (i, L) => (L.soloEventos
   ? `href="${formEventos(i)}"`
   : `href="#" data-reservar="${L.slug}"`);
 
-// Tarjeta de un modal: <a> si lleva href, <button> si lleva data-*.
-const tarjeta = (attrs, label, sub) =>
-  `<${attrs.href ? "a" : 'button type="button"'} class="pide-card"${Object.entries(attrs)
+// Tarjeta de un modal: <a> si lleva href, <button> si lleva data-*. Con
+// `sello`, el subtítulo va en una caja roja del mismo ancho que el nombre.
+const tarjeta = (attrs, label, sub, sello) => {
+  const etiqueta = attrs.href ? "a" : 'button type="button"';
+  const texto = `<span class="pide-card-label">${esc(label)}</span>`
+    + `<span class="pide-card-sub${sello ? " pide-card-sello" : ""}">${sub}</span>`;
+  return `<${etiqueta} class="pide-card"${Object.entries(attrs)
     .map(([k, v]) => ` ${k}="${esc(v)}"`).join("")}>`
-  + `<span class="pide-card-label">${esc(label)}</span><span class="pide-card-sub">${sub}</span>`
-  + `</${attrs.href ? "a" : "button"}>`;
+    + (sello ? `<span class="pide-card-pila">${texto}</span>` : texto)
+    + `</${attrs.href ? "a" : "button"}>`;
+};
 const cerrarBarra = (cls) =>
   `<div class="${cls}-closebar"><button type="button" class="${cls}-close" aria-label="Cerrar" data-cerrar>×</button></div>`;
 
@@ -157,7 +162,7 @@ export function modales(i, locales) {
   const L = [locales.chamberi, locales.bernabeu];
   const ext = { target: "_blank", rel: "noreferrer" };
   const tarjetasReserva = L.map((l) => (l.soloEventos
-    ? tarjeta({ href: formEventos(i) }, l.nombre, esc(t("Solo eventos", "Events only")))
+    ? tarjeta({ href: formEventos(i) }, l.nombre, esc(t("Solo eventos", "Events only")), true)
     : tarjeta({ "data-reservar": l.slug }, l.nombre, esc(l.dir)))).join("\n        ");
   // Domicilio solo sale de Chamberí: no hay local que elegir.
   const desde = esc(locales.chamberi.nombre);

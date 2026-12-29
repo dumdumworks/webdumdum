@@ -686,6 +686,17 @@ input:checked + .CybotCookiebotDialogBodyLevelButtonSlider:before { background: 
   font-family:"JetBrains Mono", ui-monospace, monospace;
   font-size:10px; text-transform:uppercase; letter-spacing:0.04em; opacity:0.7;
 }
+/* Sello «Solo eventos»: la columna mide lo que el nombre y la caja la llena.
+   El margen negativo compensa el relleno para que las dos tarjetas sigan
+   teniendo nombre y subtítulo a la misma altura. */
+.pide-card-pila{ display:inline-grid; gap:8px; }
+.pide-card .pide-card-sello{
+  margin-block:-4px; padding-block:4px; border-radius:4px;
+  background:var(--red); color:var(--bg);
+  font-weight:600; letter-spacing:0; opacity:1;
+  transition:background .16s ease, color .16s ease;
+}
+.pide-card:hover .pide-card-sello{ background:var(--bg); color:var(--red); }
 @media (max-width:520px){
   .pide-options{ flex-direction:column; }
   .pide-card{ padding:24px 16px; }
