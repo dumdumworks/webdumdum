@@ -807,6 +807,13 @@ input:checked + .CybotCookiebotDialogBodyLevelButtonSlider:before { background: 
 .topbar.menu-open .topbar-burger span:nth-child(2) { opacity: 0; }
 .topbar.menu-open .topbar-burger span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
 
+/* En escritorio estrecho, si los dos botones no caben, se apilan enteros
+   en vez de partir el texto dentro de la pastilla. */
+@media (min-width: 881px) {
+  .sistema-ctas { flex-wrap: wrap; }
+  .sistema-ctas > .btn { white-space: nowrap; }
+}
+
 /* ── Topbar móvil · menú hamburguesa ──────────────────────────
    Va en styles.css (no en styles-2.css) porque este archivo se
    carga DESPUÉS (styles.css @importa styles-2.css al inicio), y
