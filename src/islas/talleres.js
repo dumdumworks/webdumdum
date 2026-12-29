@@ -237,6 +237,7 @@ function form(s) {
         ...Object.fromEntries(new FormData(f)),
         ...group(),
         session: s.id,
+          language: en ? "en" : "es",
         token,
         campaign:
           new URLSearchParams(location.search).get("utm_campaign") || "",

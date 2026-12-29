@@ -3,6 +3,16 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { onRequest } from "../functions/api/experiences/[op].js";
 import { soloInformacion } from "../src/html/modo-experiencias.mjs";
+import { checkBuild } from "../scripts/check-experiencias.mjs";
+
+test("La revisión del artefacto rechaza el modo de publicación equivocado", () => {
+  const info = soloInformacion(process.env);
+  checkBuild(info ? "info" : "sandbox");
+  assert.throws(
+    () => checkBuild(info ? "sandbox" : "info"),
+    /Modo de compra inesperado/,
+  );
+});
 
 const origin = "https://qa.webdumdum.pages.dev";
 const env = {
@@ -94,6 +104,18 @@ test("La web solo reenvía operaciones públicas sin credenciales del navegador"
     ])
       assert.equal((await call(op, { env: settings })).status, 404);
   const local = "http://127.0.0.1:47827";
+  for (const XP_SANDBOX_URL of [
+    "ftp://127.0.0.1",
+    "https://user:pass@localhost",
+    "https://localhost/path",
+  ]) {
+    const res = await call("hold", {
+      host: local,
+      origin: local,
+      env: { XP_PREVIEW_ORIGIN: local, XP_SANDBOX_URL },
+    });
+    assert.equal(res.status, 503);
+  }
   assert.equal(
     (
       await call("hold", {
@@ -140,6 +162,21 @@ test("La web solo reenvía operaciones públicas sin credenciales del navegador"
   assert.equal(redirect.headers.has("location"), false);
 });
 
+test("La compra transmite el idioma y el buzón queda fuera de la API pública", async (t) => {
+  const send = t.mock.method(globalThis, "fetch", async (_url, init) => {
+    assert.equal(JSON.parse(init.body).language, "en");
+    return Response.json({ state: "held" });
+  });
+  for (const op of ["mail", "inbox", "messages", "retry"])
+    assert.equal((await call(op)).status, 404);
+  assert.equal(send.mock.calls.length, 0);
+  assert.equal(
+    (await call("hold", { body: JSON.stringify({ language: "en" }) })).status,
+    200,
+  );
+  assert.equal(send.mock.calls.length, 1);
+});
+
 test("En Pages solo la vista previa elegida puede compilar la compra", () => {
   const preview = { ...env, CF_PAGES: "1", CF_PAGES_URL: origin };
   assert.equal(soloInformacion({}), false);
@@ -150,9 +187,16 @@ test("En Pages solo la vista previa elegida puede compilar la compra", () => {
     { XP_SANDBOX_PREVIEW: "" },
     { XP_INFORMATION_ONLY: "1" },
     { CF_PAGES_URL: "https://otra.webdumdum.pages.dev" },
-    { CF_PAGES_URL: "https://webdumdum.pages.dev", XP_PREVIEW_ORIGIN: "https://webdumdum.pages.dev" },
-    { CF_PAGES_URL: "https://dum-dum.es", XP_PREVIEW_ORIGIN: "https://dum-dum.es" },
-  ]) assert.equal(soloInformacion({ ...preview, ...patch }), true);
+    {
+      CF_PAGES_URL: "https://webdumdum.pages.dev",
+      XP_PREVIEW_ORIGIN: "https://webdumdum.pages.dev",
+    },
+    {
+      CF_PAGES_URL: "https://dum-dum.es",
+      XP_PREVIEW_ORIGIN: "https://dum-dum.es",
+    },
+  ])
+    assert.equal(soloInformacion({ ...preview, ...patch }), true);
 });
 
 test("El selector de idioma del taller enlaza con la ficha del otro idioma", () => {
@@ -160,7 +204,10 @@ test("El selector de idioma del taller enlaza con la ficha del otro idioma", () 
     ["", "en", "/en/experiencias/talleres"],
     ["/en", "es", "/experiencias/talleres"],
   ]) {
-    const page = readFileSync("dist" + prefix + "/experiencias/talleres.html", "utf8");
+    const page = readFileSync(
+      "dist" + prefix + "/experiencias/talleres.html",
+      "utf8",
+    );
     const link = page.match(/<a\b[^>]*\bid="xp-lang"[^>]*>/)?.[0];
     assert.ok(link?.includes('hreflang="' + lang + '"'), lang);
     assert.ok(link.includes('href="' + target + '"'), target);

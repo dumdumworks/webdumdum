@@ -15,6 +15,17 @@ Para comprobar la versión informativa en local, establecer `XP_INFORMATION_ONLY
 
 ## Desarrollo aislado
 
+Ejecutar la comprobación sobre la compilación que se va a revisar. El comando solo lee los archivos de `dist`. Comprueba las cuatro rutas, el selector de idioma, la caché, los recursos y la separación entre la ficha de consulta y la compra. Si se omite el modo, exige la versión informativa.
+
+| Compilación local | Comprobación tras ejecutar `node build.mjs` |
+| --- | --- |
+| Informativa, con `XP_INFORMATION_ONLY=1` | `node scripts/check-experiencias.mjs info` |
+| Compra de pruebas, sin variables de Pages ni modo informativo | `node scripts/check-experiencias.mjs sandbox` |
+
+El segundo modo verifica también el nombre y el contenido del paquete de tarjeta. Un resultado correcto solo acredita los archivos locales. Antes de publicar hay que verificar los recursos, la caché y TLS en el destino autorizado.
+
+Al iniciar el bloqueo, la web transmite el idioma de la ficha (`es` o `en`). Se conserva durante el reintento. El cambio posterior de idioma del enlace privado respeta la selección original de la reserva. El buzón de ensayo está separado de la web. No se incluyen endpoints de correo ni credenciales de envío en la compra. Para ensayar, usar únicamente contactos ficticios con dominio `@example.invalid`.
+
 Ejecutar `npm ci`, `node build.mjs` y `node --test tests/*.test.mjs`. Un servidor estático sirve para revisar la portada y la indisponibilidad de las fechas. Para probar la compra se necesita además la Pages Function y el servicio de pruebas conectado a una base desechable.
 
 Configurar solo en el servidor aislado, sin publicar valores en el repositorio ni en el HTML generado.

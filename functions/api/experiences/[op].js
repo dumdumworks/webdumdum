@@ -50,7 +50,8 @@ export async function onRequest({ request, env, params }) {
     if (
       target.href !== target.origin + "/" ||
       (local
-        ? !["127.0.0.1", "localhost"].includes(target.hostname)
+        ? !["http:", "https:"].includes(target.protocol) ||
+          !["127.0.0.1", "localhost"].includes(target.hostname)
         : !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(target.origin))
     )
       return reply(503);
