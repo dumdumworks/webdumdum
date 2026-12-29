@@ -143,12 +143,13 @@ export const reservaDe = (i, L) => (L.soloEventos
   ? `href="${formEventos(i)}"`
   : `href="#" data-reservar="${L.slug}"`);
 
-// Tarjeta de un modal: <a> si lleva href, <button> si lleva data-*. Con
-// `sello`, el subtítulo va en una caja roja del mismo ancho que el nombre.
+// Tarjeta de un modal: <a> si lleva href, <button> si lleva data-*. `sello` es
+// el aviso en caja roja («Solo eventos»), tan ancha como lo que tenga encima.
 const tarjeta = (attrs, label, sub, sello) => {
   const etiqueta = attrs.href ? "a" : 'button type="button"';
   const texto = `<span class="pide-card-label">${esc(label)}</span>`
-    + `<span class="pide-card-sub${sello ? " pide-card-sello" : ""}">${sub}</span>`;
+    + (sub ? `<span class="pide-card-sub">${sub}</span>` : "")
+    + (sello ? `<span class="pide-card-sub pide-card-sello">${esc(sello)}</span>` : "");
   return `<${etiqueta} class="pide-card"${Object.entries(attrs)
     .map(([k, v]) => ` ${k}="${esc(v)}"`).join("")}>`
     + (sello ? `<span class="pide-card-pila">${texto}</span>` : texto)
@@ -162,7 +163,7 @@ export function modales(i, locales) {
   const L = [locales.chamberi, locales.bernabeu];
   const ext = { target: "_blank", rel: "noreferrer" };
   const tarjetasReserva = L.map((l) => (l.soloEventos
-    ? tarjeta({ href: formEventos(i) }, l.nombre, esc(t("Solo eventos", "Events only")), true)
+    ? tarjeta({ href: formEventos(i) }, l.nombre, "", t("Solo eventos", "Events only"))
     : tarjeta({ "data-reservar": l.slug }, l.nombre, esc(l.dir)))).join("\n        ");
   // Domicilio solo sale de Chamberí: no hay local que elegir.
   const desde = esc(locales.chamberi.nombre);
@@ -178,7 +179,8 @@ export function modales(i, locales) {
     <div data-paso="inicio">
       <h3 class="pide-title">${esc(t("¿Cómo quieres pedir?", "How would you like to order?"))}</h3>
       <div class="pide-options">
-        ${tarjeta({ href: E.TAKEAWAY_URL, ...ext }, t("Recoger", "Pickup"), esc(t("te ahorras el envío", "skip the delivery fee")))}
+        ${tarjeta({ href: E.TAKEAWAY_URL, ...ext }, t("Recoger", "Pickup"), esc(t("te ahorras el envío", "skip the delivery fee")),
+          t(`Solo ${locales.chamberi.nombre}`, `${locales.chamberi.nombre} only`))}
         ${tarjeta({ "data-ir": "domicilio" }, t("Domicilio", "Delivery"), esc(t("Uber Eats o Glovo", "Uber Eats or Glovo")))}
       </div>
     </div>
