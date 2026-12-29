@@ -1,4 +1,45 @@
 @import "./ficha.css";
+.xe-reference {
+  overflow: auto;
+  min-width: 0;
+  padding: clamp(16px, 4vw, 48px);
+}
+.xe-reference h3 {
+  margin-top: 24px;
+}
+.xe-dishes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(224px, 100%), 1fr));
+  gap: 12px;
+}
+.xe-dishes article {
+  background: white;
+  border: 1px solid #e3e6ea;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+}
+.xe-dishes img {
+  width: 54px;
+  height: 54px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+#bodyXp .xe-local {
+  border-top: 1px solid #e3e6ea;
+  padding-top: 16px;
+  margin-top: 18px;
+  color: #515966;
+  font-size: 13px;
+}
+#bodyXp .xe-local p {
+  margin: 4px 0 12px;
+}
+#bodyXp .xe-notice {
+  overflow-wrap: anywhere;
+}
 #bodyXp {
   overflow: auto;
   min-width: 0;

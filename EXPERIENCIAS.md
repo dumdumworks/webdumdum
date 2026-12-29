@@ -2,6 +2,14 @@
 
 La portada /experiencias distingue las plazas individuales del taller privado. /experiencias/talleres carga únicamente su propio módulo y el SDK de tarjeta de Square Sandbox durante el bloqueo de plazas. Ambas rutas existen también bajo /en. Las fechas se muestran en hora de Madrid. La respuesta del servidor determina el precio y las plazas.
 
+## Experiencias en la copia local del editor de Carta
+
+El entorno de borradores abre directamente la pestaña **Experiencias** junto a Carta y Avisos. Identificarlo por **Borradores locales** y **Solo en este PC**. Carta permite consultar una copia e importar platos sin editar el original. Avisos se mantiene desconectado.
+
+- El punto de entrada local es `scripts/experiencias-privado.mjs`. Queda fuera de `dist`. El instalador local lo sirve como `/panel/privado.js` en una copia de la plantilla del panel, sin los scripts de edición en línea. El panel habitual conserva su comportamiento.
+- El editor exige que el modo privado coincida con la respuesta del catálogo. La única escritura de fichas es **Guardar borrador**. **Vista previa**, **Duplicar** y **Versiones** funcionan sin publicar. **Crear copia local** incluye todas las versiones guardadas y sus medios. El almacenamiento y la autorización de operaciones corresponden al servidor local.
+- Probar en un catálogo de ensayo. Cambiar de pestaña sin perder los textos, guardar con foto y plato, cerrar el servidor y volver a abrir. Verificar que se conserva la ficha, que la vista previa no ofrece compra y que no existe un control para publicar. No adjuntar fichas ni imágenes de trabajo a la PR.
+
 ## Publicación informativa y reversión
 
 En Pages la compilación genera por defecto la página informativa en español e inglés. La persona interesada puede abrir su propio correo con un asunto predefinido. No hay alta, lista de espera, reserva ni envío automático. El taller individual no incluye el módulo de pago, el SDK de Square ni scripts de medición. La ruta de talleres privados se mantiene independiente.

@@ -99,8 +99,14 @@ const date = (d) =>
 const price = (n) =>
   (n / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
 const errors = {
+  too_large:
+    "La ficha supera 64 KB. Reduce los textos o el número de elementos.",
+  missing_media:
+    "Falta una foto o un vídeo. Revisa las rutas o vuelve a elegir el archivo antes de guardar.",
+  storage:
+    "No se pudo escribir en este PC. Comprueba el espacio disponible y vuelve a intentarlo sin cerrar la ficha.",
   stale:
-    "Hay una versión más reciente. Recarga el catálogo antes de continuar.",
+    "Hay una versión más reciente. Usa «Duplicar» para conservar tus cambios en otra ficha o actualiza el catálogo para descartarlos.",
   protected:
     "Alguna fecha ya tiene reservas o ha cerrado. Actualiza el catálogo y revisa la selección.",
   schedule:
@@ -108,13 +114,13 @@ const errors = {
   invalid:
     "Revisa los importes, el aforo, las cantidades, el horario y las variables de los mensajes.",
 };
-async function api(data = {}) {
+async function api(data = {}, path = "/api/xp-editor") {
   const body = JSON.stringify(data);
   if (new TextEncoder().encode(body).length > 65536)
     throw Error(
       "La ficha supera 64 KB. Reduce los textos o el número de elementos.",
     );
-  const r = await fetch("/api/xp-editor", {
+  const r = await fetch(path, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body,
@@ -130,7 +136,15 @@ async function api(data = {}) {
     );
   return value;
 }
-export async function mount(root) {
+export async function mount(root, { privateDrafts = false } = {}) {
+  const readCatalog = async () => {
+    const data = await api();
+    if ((data.mode === "private") !== privateDrafts)
+      throw Error(
+        "El catálogo no corresponde a este editor. Vuelve a abrir el acceso del taller.",
+      );
+    return data;
+  };
   let items = [],
     record,
     model,
@@ -159,7 +173,7 @@ export async function mount(root) {
   const discard = () =>
     !busy && (!dirty || confirm("¿Descartar los cambios sin guardar?"));
   window.addEventListener("beforeunload", (e) => {
-    if (dirty) {
+    if (dirty || busy) {
       e.preventDefault();
       e.returnValue = "";
     }
@@ -181,11 +195,19 @@ export async function mount(root) {
         control.step = money ? "0.01" : "1";
       }
       if (type === "area") control.rows = 3;
-      control.maxLength = key === "title" ? 100 : 1500;
+      control.maxLength = key === "title" ? 100 : key === "alt" ? 140 : 1500;
       control.value = obj[key] == null ? "" : money ? obj[key] / 100 : obj[key];
       label.append(control);
     }
     control.name = key;
+    if (privateDrafts && key === "capacity")
+      control.onchange = () => {
+        if (model.capacity > 0 && model.limit > model.capacity) {
+          model.limit = model.capacity;
+          main.querySelector('input[name="limit"]').value = model.limit;
+          notify("Cambios sin guardar · Máximo por compra ajustado al aforo.");
+        }
+      };
     control.oninput = () => {
       obj[key] =
         type === "checkbox"
@@ -255,7 +277,12 @@ export async function mount(root) {
     try {
       await fn();
     } catch (e) {
-      notify(e.message, true);
+      notify(
+        privateDrafts && e instanceof TypeError
+          ? "El editor local no responde. Mantén esta pestaña abierta y comprueba la ventana de Talleres."
+          : e.message,
+        true,
+      );
     } finally {
       busy = false;
       layout.inert = dock.inert = false;
@@ -263,7 +290,7 @@ export async function mount(root) {
   }
   function refresh() {
     return run(async () => {
-      const catalog = await api();
+      const catalog = await readCatalog();
       items = catalog.items;
       recipes = catalog.recipes || [];
       select(items.find((x) => x.id === record?.id) || items[0]);
@@ -309,6 +336,8 @@ export async function mount(root) {
   }
   function save(action, extra = {}) {
     return run(async () => {
+      if (privateDrafts && action !== "save")
+        throw Error("Este editor solo guarda borradores.");
       if (action !== "state") validate(action === "publish");
       const result = await api({
         action,
@@ -327,7 +356,12 @@ export async function mount(root) {
       render();
       notify(
         action === "save"
-          ? "Borrador guardado · Web sin cambios"
+          ? privateDrafts
+            ? "Guardado en este PC · v" +
+              next.revision +
+              " · " +
+              date(next.history[0].created)
+            : "Borrador guardado · Web sin cambios"
           : states[next.state] +
               " en pruebas · " +
               result.updated +
@@ -513,6 +547,12 @@ export async function mount(root) {
           headers: { "content-type": file.type },
         });
         const data = await r.json().catch(() => ({}));
+        if (privateDrafts && !r.ok)
+          throw Error(
+            data.error === "full"
+              ? "Guarda la ficha y vuelve a abrir el editor para añadir más archivos."
+              : "Revisa el formato del archivo y el límite de 8 MB.",
+          );
         if (!r.ok || !localMedia(data.url, video))
           throw Error(
             "Subida no disponible. Usa una imagen existente o revisa el almacén aislado.",
@@ -521,7 +561,26 @@ export async function mount(root) {
         mark();
         render();
       });
-    wrap.append(field(obj, key, label + " · ruta en /img/"), upload);
+    if (privateDrafts) {
+      const actions = row(el("b", label));
+      if (obj[key])
+        actions.append(
+          button("Quitar", () => {
+            obj[key] = "";
+            mark();
+            render();
+          }),
+        );
+      wrap.prepend(actions);
+      wrap.append(
+        upload,
+        el(
+          "small",
+          (video ? "JPG, PNG, WebP, MP4 o WebM" : "JPG, PNG o WebP") +
+            " · hasta 8 MB",
+        ),
+      );
+    } else wrap.append(field(obj, key, label + " · ruta en /img/"), upload);
     return wrap;
   }
   function list(parent, key, create, describe, name) {
@@ -599,7 +658,14 @@ export async function mount(root) {
         ),
       ),
     );
-    sidebar.append(el("small", "CHAMBERÍ · ENTORNO DE PRUEBAS"));
+    sidebar.append(
+      el(
+        "small",
+        privateDrafts
+          ? "CHAMBERÍ · SOLO BORRADORES"
+          : "CHAMBERÍ · ENTORNO DE PRUEBAS",
+      ),
+    );
     for (const r of items) {
       const b = button(
         "",
@@ -629,7 +695,9 @@ export async function mount(root) {
       sidebar.append(
         el(
           "p",
-          "Empieza con una ficha de prueba o importa platos desde Carta.",
+          privateDrafts
+            ? "Personaliza la ficha y pulsa «Guardar borrador» para conservarla en este PC."
+            : "Empieza con una ficha de prueba o importa platos desde Carta.",
         ),
       );
     sidebar.append(
@@ -637,6 +705,28 @@ export async function mount(root) {
         if (discard()) refresh();
       }),
     );
+    if (privateDrafts) {
+      const local = el("div", "", "xe-local");
+      local.append(
+        el("b", "Solo en este PC"),
+        el("p", "La web no cambia. Las ventas y los envíos están bloqueados."),
+      );
+      if (items.length)
+        local.append(
+          button("Crear copia local", () => {
+            if (dirty)
+              return notify(
+                "Guarda el borrador antes de crear la copia.",
+                true,
+              );
+            run(async () => {
+              const { name } = await api({}, "/api/xp-backup");
+              notify("Copia verificada en Datos / Copias · " + name);
+            });
+          }),
+        );
+      sidebar.append(local);
+    }
     main.replaceChildren();
     const heading = el("div");
     heading.append(
@@ -652,13 +742,14 @@ export async function mount(root) {
         if (busy) return;
         record = null;
         model = structuredClone(model);
-        model.es.title += " · Copia";
-        if (model.en.title) model.en.title += " · Copy";
+        model.es.title = model.es.title.slice(0, 92) + " · Copia";
+        if (model.en.title)
+          model.en.title = model.en.title.slice(0, 93) + " · Copy";
         render();
         mark();
       }),
     );
-    if (record) {
+    if (record && !privateDrafts) {
       const actions = Object.entries(states).filter(
         ([k]) =>
           k !== record.state &&
@@ -756,7 +847,9 @@ export async function mount(root) {
     );
     const menu = section(
       "Menú gastronómico",
-      "Copia platos de la carta o añade elaboraciones propias. La receta interna y la hoja de servicio quedan en el OS.",
+      privateDrafts
+        ? "Importa un plato de la copia local de Carta o añade uno propio. Los cambios se guardan solo en esta ficha."
+        : "Copia platos de la carta o añade elaboraciones propias. La receta interna y la hoja de servicio quedan en el OS.",
     );
     menu.append(
       options(
@@ -833,20 +926,22 @@ export async function mount(root) {
           ),
         );
         more.append(
-          options(
-            [
-              ["", "Sin receta vinculada"],
-              ...Array.from(
-                new Set([...recipes, d.recipe].filter(Boolean)),
-              ).map((s) => [s, s]),
-            ],
-            d.recipe || "",
-            (v) => {
-              d.recipe = v;
-              mark();
-            },
-            "Receta del OS",
-          ),
+          privateDrafts
+            ? field(d, "recipe", "Referencia de receta · interna")
+            : options(
+                [
+                  ["", "Sin receta vinculada"],
+                  ...Array.from(
+                    new Set([...recipes, d.recipe].filter(Boolean)),
+                  ).map((s) => [s, s]),
+                ],
+                d.recipe || "",
+                (v) => {
+                  d.recipe = v;
+                  mark();
+                },
+                "Receta del OS",
+              ),
         );
         item.append(
           row(
@@ -922,7 +1017,9 @@ export async function mount(root) {
     mail.append(
       el(
         "p",
-        "El buzón local captura confirmación, recordatorio, solicitud y devolución. Los demás mensajes quedan preparados para revisión. Sin envíos reales.",
+        privateDrafts
+          ? "Puedes preparar los textos. Este editor no envía mensajes."
+          : "El buzón local captura confirmación, recordatorio, solicitud y devolución. Los demás mensajes quedan preparados para revisión. Sin envíos reales.",
         "xe-help",
       ),
     );
@@ -948,7 +1045,9 @@ export async function mount(root) {
     if (record) {
       const history = section(
         "Versiones",
-        "Recuperar copia el contenido al editor. Guarda o publica cuando hayas revisado el resultado.",
+        privateDrafts
+          ? "Recupera una versión para revisarla. Al guardarla crearás una versión nueva sin perder las anteriores."
+          : "Recuperar copia el contenido al editor. Guarda o publica cuando hayas revisado el resultado.",
       );
       for (const entry of record.history)
         history.append(
@@ -980,14 +1079,18 @@ export async function mount(root) {
     }
     dock.replaceChildren(
       status,
-      button("Guardar borrador", () => save("save")),
+      button(
+        "Guardar borrador",
+        () => save("save"),
+        privateDrafts ? "xe-primary" : "",
+      ),
       button("Vista previa", preview),
-      button("Publicar", publish, "xe-primary"),
+      ...(privateDrafts ? [] : [button("Publicar", publish, "xe-primary")]),
     );
   }
   await run(async () => {
     const [catalog, menu] = await Promise.all([
-      api(),
+      readCatalog(),
       fetch("/api/menu", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null),
