@@ -155,6 +155,18 @@ test("En Pages solo la vista previa elegida puede compilar la compra", () => {
   ]) assert.equal(soloInformacion({ ...preview, ...patch }), true);
 });
 
+test("El selector de idioma del taller enlaza con la ficha del otro idioma", () => {
+  for (const [prefix, lang, target] of [
+    ["", "en", "/en/experiencias/talleres"],
+    ["/en", "es", "/experiencias/talleres"],
+  ]) {
+    const page = readFileSync("dist" + prefix + "/experiencias/talleres.html", "utf8");
+    const link = page.match(/<a\b[^>]*\bid="xp-lang"[^>]*>/)?.[0];
+    assert.ok(link?.includes('hreflang="' + lang + '"'), lang);
+    assert.ok(link.includes('href="' + target + '"'), target);
+  }
+});
+
 test("El taller recibe solo sus scripts, ambos idiomas y enlaces separados para grupos", () => {
   for (const prefix of ["", "/en"]) {
     const home = readFileSync("dist" + prefix + "/experiencias.html", "utf8");

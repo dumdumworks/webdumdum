@@ -56,7 +56,7 @@ export function talleres(i, data) {
     `<main class="xp xp-shop">
     <nav><a class="brand" href="${ruta("/")}">DUM DUM™</a>
       <a href="${ruta(XP)}">← ${t("Experiencias", "Experiences")}</a>
-      <a id="xp-lang" hreflang="${t("en", "es")}" href="${t("/en", "") + TALLERES}">${t("EN", "ES")}</a>
+      <a id="xp-lang" hreflang="${t("en", "es")}" href="${t("/en" + TALLERES, TALLERES)}">${t("EN", "ES")}</a>
     </nav>
     <div class="xp-grid">
       <section>
