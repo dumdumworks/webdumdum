@@ -15,6 +15,8 @@
 //              líneas: los tres datos del resumen deben ocupar lo mismo o la
 //              retícula deja de cuadrar. El corte se decide aquí, no se deja
 //              al azar del ancho de columna.
+//   soloEventos → sin mesa, domicilio ni recogida: se reserva por el formulario
+//              de /eventos (ver reservaDe() en shell.mjs) y no anuncia horario.
 //   borrador → true mientras el texto sea de RELLENO. Mientras lo sea, la ficha
 //              pinta un aviso bien visible y el texto NO entra en el JSON-LD.
 //              Al escribir el texto de verdad, se quita el flag y ya está.
@@ -70,6 +72,7 @@ export const LOCALES = {
     desde: "2026",
     tel: "+34614167317",
     telHuman: "+34 614 16 73 17",
+    soloEventos: true,
     tramos: [[780, 939], [1200, 1359]],
     mapa: "https://www.google.com/maps?q=DUM+DUM+Infanta+Mercedes+17+Madrid&output=embed",
     cerca: { es: ["Estadio Santiago", "Bernabéu"], en: ["Santiago Bernabéu", "Stadium"], tiempo: { es: "5 min a pie", en: "5 min walk" } },
@@ -85,8 +88,8 @@ export const LOCALES = {
       en: "We had a growth spurt in **'26**. We grew. / **And so did the restaurant.**"
     },
     historia: {
-      es: "Chamberí nos trajo hasta Tetuán y Tetuán nos ayudó a crecer. Más tamaño, sí, pero misma esencia y mismas formas, que es como mejor se crece.\n\nLa cocina y el restaurante no se separan y está guay. Se nos ve y se os ve. Mola. Mola porque vivimos lo mismo a la vez y nos dais el mejor feedback, que es vuestra cara. Por eso es aquí donde hacemos los {{eventos}} y los {{talleres}}.\n\n**Ambiente único. Lugar precioso. Gente top.**",
-      en: "Chamberí brought us to Tetuán, and Tetuán helped us grow. Bigger, yes, but the same spirit and the same manners, which is the best way to grow.\n\nThe kitchen and the dining room aren't separated, and that's great. We see you and you see us. It's the best. The best because we go through the same thing at the same time, and you give us the finest feedback there is: your face. That's why this is where we host our {{eventos}} and our {{talleres}}.\n\n**Unique atmosphere. Beautiful place. Top people.**"
+      es: "Chamberí para ir cualquier día. **Bernabéu si necesitas un evento.** Más tamaño, misma esencia y mismas formas.\n\nLa cocina y el restaurante no se separan y está guay. Se nos ve y se os ve. Mola. Mola porque vivimos lo mismo a la vez y nos dais el mejor feedback, que es vuestra cara. Por eso es aquí donde hacemos los {{eventos}} y los {{talleres}}.\n\n**Ambiente único. Lugar precioso. Gente top.**",
+      en: "Chamberí to drop by any day. **Bernabéu if you need an event.** Bigger, same spirit and same manners.\n\nThe kitchen and the dining room aren't separated, and that's great. We see you and you see us. It's the best. The best because we go through the same thing at the same time, and you give us the finest feedback there is: your face. That's why this is where we host our {{eventos}} and our {{talleres}}.\n\n**Unique atmosphere. Beautiful place. Top people.**"
     }
   }
 };

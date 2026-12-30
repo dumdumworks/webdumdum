@@ -99,6 +99,8 @@ const date = (d) =>
 const price = (n) =>
   (n / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
 const errors = {
+  service:
+    "No se pudo completar la operación. Conserva los cambios y comprueba la conexión.",
   too_large:
     "La ficha supera 64 KB. Reduce los textos o el número de elementos.",
   missing_media:
@@ -126,7 +128,9 @@ async function api(data = {}, path = "/api/xp-editor") {
     body,
     cache: "no-store",
   });
-  const value = await r.json().catch(() => ({}));
+  const value = await r.json().catch(() => {
+    throw Error("Vuelve a iniciar sesión en otra pestaña antes de continuar.");
+  });
   if (!r.ok)
     throw Error(
       errors[value.error] ||
@@ -136,13 +140,22 @@ async function api(data = {}, path = "/api/xp-editor") {
     );
   return value;
 }
-export async function mount(root, { privateDrafts = false } = {}) {
+export async function mount(
+  root,
+  { privateDrafts = false, shared = false } = {},
+) {
+  let site;
   const readCatalog = async () => {
     const data = await api();
-    if ((data.mode === "private") !== privateDrafts)
+    if (
+      shared
+        ? !privateDrafts || data.mode !== "review"
+        : data.mode === "review" || (data.mode === "private") !== privateDrafts
+    )
       throw Error(
         "El catálogo no corresponde a este editor. Vuelve a abrir el acceso del taller.",
       );
+    site = data.site;
     return data;
   };
   let items = [],
@@ -278,9 +291,11 @@ export async function mount(root, { privateDrafts = false } = {}) {
       await fn();
     } catch (e) {
       notify(
-        privateDrafts && e instanceof TypeError
-          ? "El editor local no responde. Mantén esta pestaña abierta y comprueba la ventana de Talleres."
-          : e.message,
+        shared && e instanceof TypeError
+          ? "Comprueba la conexión o vuelve a identificarte en otra pestaña. Tu ficha sigue aquí."
+          : privateDrafts && e instanceof TypeError
+            ? "El editor local no responde. Mantén esta pestaña abierta y comprueba la ventana de Talleres."
+            : e.message,
         true,
       );
     } finally {
@@ -347,6 +362,7 @@ export async function mount(root, { privateDrafts = false } = {}) {
         ...extra,
       });
       items = result.items;
+      if (shared) site = result.site;
       const next = items.find((r) => r.id === result.id);
       if (!next)
         throw Error("Actualiza el catálogo para confirmar los cambios.");
@@ -357,7 +373,9 @@ export async function mount(root, { privateDrafts = false } = {}) {
       notify(
         action === "save"
           ? privateDrafts
-            ? "Guardado en este PC · v" +
+            ? (shared
+                ? "Guardado en revisión privada · v"
+                : "Guardado en este PC · v") +
               next.revision +
               " · " +
               date(next.history[0].created)
@@ -641,6 +659,51 @@ export async function mount(root, { privateDrafts = false } = {}) {
           " al completo · IVA incluido"
         : "Completa precio, mínimo y aforo.";
   }
+  function displayMode(entry) {
+    const global = entry === site;
+    const label = el(
+      "label",
+      global ? "Sección Experiencias" : "Visibilidad de esta ficha",
+    );
+    const pick = options(
+      [
+        ["draft", "Borrador · solo editor"],
+        ["preview", "Vista previa privada"],
+        ["soon", "Próximamente · privado"],
+        ["hidden", "Oculto"],
+        ["live", "Publicado · bloqueado"],
+      ],
+      entry.mode,
+      (mode) => {
+        pick.value = entry.mode;
+        if (dirty)
+          return notify(
+            "Guarda el borrador antes de cambiar la vista privada.",
+            true,
+          );
+        if (busy || mode === "live" || mode === entry.mode) return;
+        run(async () => {
+          const data = await api(
+            {
+              id: global ? "site" : entry.id,
+              revision: global ? entry.revision : entry.modeRev,
+              mode,
+            },
+            "/api/review-mode",
+          );
+          site = data.site;
+          items = data.items;
+          if (record) select(items.find((x) => x.id === record.id));
+          else render();
+          notify("Vista privada actualizada · Web pública sin cambios");
+        });
+      },
+      label.textContent,
+    );
+    pick.lastElementChild.disabled = true;
+    label.append(pick);
+    return label;
+  }
   function render() {
     const m = model;
     sidebar.replaceChildren(
@@ -696,7 +759,7 @@ export async function mount(root, { privateDrafts = false } = {}) {
         el(
           "p",
           privateDrafts
-            ? "Personaliza la ficha y pulsa «Guardar borrador» para conservarla en este PC."
+            ? "Personaliza la ficha y pulsa «Guardar borrador» para conservarla."
             : "Empieza con una ficha de prueba o importa platos desde Carta.",
         ),
       );
@@ -705,7 +768,17 @@ export async function mount(root, { privateDrafts = false } = {}) {
         if (discard()) refresh();
       }),
     );
-    if (privateDrafts) {
+    if (shared) {
+      const box = el("div", "", "xe-local");
+      box.append(
+        displayMode(site),
+        el(
+          "p",
+          "Solo el equipo puede ver los cambios. La publicación y las ventas están bloqueadas.",
+        ),
+      );
+      sidebar.append(box);
+    } else if (privateDrafts) {
       const local = el("div", "", "xe-local");
       local.append(
         el("b", "Solo en este PC"),
@@ -785,6 +858,22 @@ export async function mount(root, { privateDrafts = false } = {}) {
         );
     }
     main.append(row(heading, tools));
+    if (shared) {
+      if (record) main.append(displayMode(record));
+      main.append(
+        el(
+          "p",
+          !record
+            ? "Guarda la ficha para incluirla en la revisión privada."
+            : ["hidden", "draft"].includes(site.mode)
+              ? "La sección está oculta en la vista privada."
+              : ["hidden", "draft"].includes(record.mode)
+                ? "Esta ficha solo aparece en el editor."
+                : "Al guardar, el equipo verá esta versión en la web privada.",
+          "xe-help",
+        ),
+      );
+    }
     const current = record?.published;
     if (current)
       main.append(
@@ -848,7 +937,7 @@ export async function mount(root, { privateDrafts = false } = {}) {
     const menu = section(
       "Menú gastronómico",
       privateDrafts
-        ? "Importa un plato de la copia local de Carta o añade uno propio. Los cambios se guardan solo en esta ficha."
+        ? "Importa un plato de la copia de Carta o añade uno propio. Los cambios se guardan solo en esta ficha."
         : "Copia platos de la carta o añade elaboraciones propias. La receta interna y la hoja de servicio quedan en el OS.",
     );
     menu.append(

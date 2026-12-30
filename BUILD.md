@@ -51,7 +51,9 @@ En local (sin `CF_PAGES`) copia además `dev/*.html` (el visor `marco.html`).
   `archivoDe()`, `esc()`. El script de idioma preferido va el primero del `<head>`.
 - `shell.mjs`: topbar, flotante "Pide ya", modales (pedir, reservar, DISH),
   footer y `specFoot()`. `esqueleto()` monta una página a partir de su `<main>`.
-- `locales.mjs`: los datos de los dos locales (FUENTE ÚNICA).
+- `locales.mjs`: los datos de los dos locales (FUENTE ÚNICA). Con `soloEventos: true`
+  (hoy, Bernabéu) el local no tiene mesa, domicilio, recogida ni horario: sus botones
+  de reservar llevan al formulario de `/eventos`.
 - `seo.mjs`: título, descripción e imagen para compartir por ruta (`t`/`d` en español,
   `te`/`de` en inglés, `og` → `img/og/<og>.jpg`, 1200×630).
 - `analitica.html`: Consent Mode v2 → Cookiebot (síncrono) → GA4 (solo en

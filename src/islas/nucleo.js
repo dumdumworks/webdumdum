@@ -14,6 +14,16 @@ export function atenuarAlScroll(el) {
   }, { passive: true });
 }
 
+// Con ratón o dedo, Escape no debe dejar puesto el anillo de foco: el navegador
+// lo pinta porque ha visto una tecla. Con teclado (Tab, Enter, espacio) se queda.
+let conPuntero = false;
+globalThis.document?.addEventListener("pointerdown", () => { conPuntero = true; }, true);
+globalThis.document?.addEventListener("keydown", (e) => {
+  if (e.key === "Tab" || e.key === "Enter" || e.key === " ") conPuntero = false;
+  const activo = document.activeElement;
+  if (e.key === "Escape" && conPuntero && activo.matches("a[href], button")) activo.blur();
+}, true);
+
 // Atrapa el foco dentro de un diálogo: lo lleva al propio diálogo (no al primer
 // control: en iOS eso pintaba el anillo azul de foco sobre la X al abrir con el
 // dedo), mantiene Tab/Shift+Tab dentro y, al soltar, devuelve el foco a quien
@@ -41,7 +51,7 @@ export function atraparFoco(cont) {
   document.addEventListener("keydown", onKey, true);
   return () => {
     document.removeEventListener("keydown", onKey, true);
-    if (previo && previo.focus) { try { previo.focus(); } catch (e) {} }
+    if (!conPuntero && previo && previo.focus) { try { previo.focus(); } catch (e) {} }
   };
 }
 

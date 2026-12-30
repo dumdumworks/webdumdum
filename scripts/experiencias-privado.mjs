@@ -1,16 +1,21 @@
-// Entry point included only by the standalone local editor.
+// Manual and shared draft editors. Not included in the live Pages build.
 import { mount } from "/panel/experiencias.js";
 import { el, localMedia, mediaElement } from "/panel/ficha.js";
 
 const get = (id) => document.getElementById(id);
 const tabs = ["Carta", "Avisos", "Xp"];
-get("viewSite").remove();
-get("saveTxt").textContent = "Borradores locales";
+const shared = document.documentElement.dataset.review === "shared";
+if (shared) {
+  get("viewSite").textContent = "Ver web privada ↗";
+  get("viewSite").onclick = () =>
+    window.open("/experiencias", "_blank", "noopener");
+} else get("viewSite").remove();
+get("saveTxt").textContent = shared ? "Revisión privada" : "Borradores locales";
 get("tabXp").hidden = false;
 get("brandSub").textContent = "Editor de carta";
 get("bodyAvisos").replaceChildren(
   el("h2", "Avisos"),
-  el("p", "Los avisos de la web están desconectados en esta copia local."),
+  el("p", "Los avisos de la web están desconectados en esta copia."),
 );
 const carta = get("bodyCarta");
 carta.replaceChildren(
@@ -34,7 +39,7 @@ for (const id of tabs) {
 }
 get("tabXp").click();
 get("loadScreen").hidden = true;
-mount(get("bodyXp"), { privateDrafts: true });
+mount(get("bodyXp"), { privateDrafts: true, shared });
 async function showMenu() {
   const response = await fetch("/api/menu");
   if (!response.ok) throw Error();
@@ -53,5 +58,5 @@ async function showMenu() {
   }
 }
 showMenu().catch(() =>
-  carta.append(el("p", "No se pudo leer la carta local.")),
+  carta.append(el("p", "No se pudo leer la copia de Carta.")),
 );

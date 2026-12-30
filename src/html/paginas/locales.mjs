@@ -4,31 +4,28 @@
 // de DUMDUM_LOCALES, que antes iban escritos a mano en la tarjeta.
 // ─────────────────────────────────────────────────────────────
 import { esc, breadcrumbLd, ldGlobalIdioma } from "../plantilla.mjs";
-import { esqueleto, specFoot } from "../shell.mjs";
+import { esqueleto, specFoot, reservaDe } from "../shell.mjs";
 import { anio } from "../texto.mjs";
-import { RUTA_LOCAL, TEL_ICO, verboYNombre } from "./local.mjs";
+import { RUTA_LOCAL, TEL_ICO, estadoLocal, verboYNombre } from "./local.mjs";
 
 export const RUTA = "/locales";
 
 function tarjeta(i, L, lema) {
   const { t, lang } = i;
   const tx = (campo) => (lang === "en" ? (campo.en || campo.es) : campo.es);
-  const tramos = L.tramos.map((x) => x.join("-")).join(",");
   return `<div class="locale-card">
     <div>
-      <div class="row gap-s tiny estado-local" data-estado data-tramos="${tramos}"
-        data-abierto="${esc(t("Abierto · cierra {h}h", "Open · closes {h}h"))}"
-        data-cerrado="${esc(t("Nos vemos a partir de las {h}h", "See you from {h}h"))}"></div>
+      ${estadoLocal(i, L)}
       <h2>${esc(L.nombre)}.</h2>
       <div class="tiny muted" style="margin-top:8px">${esc(lema)} · ${esc(t("desde", "since"))} ${esc(anio(i, L.desde))}</div>
       <div class="info">
         <b>${esc(t("Dirección", "Address"))}</b><div>${esc(L.dirLineas.join(" "))} · ${esc(L.cp)} Madrid</div>
         <b>${esc(t("Metro", "Metro"))}</b><div>${esc(L.metro)}</div>
-        <b>${esc(t("Horario", "Hours"))}</b><div>13.00–15.39 / 20.00–22.39</div>
+        <b>${esc(t("Horario", "Hours"))}</b><div>${esc(L.soloEventos ? t("Solo eventos, con reserva", "Events only, by booking") : "13.00–15.39 / 20.00–22.39")}</div>
         <b>${esc(t("Aforo", "Capacity"))}</b><div>${esc(tx(L.aforo))}</div>
       </div>
       <div class="locale-btns" style="margin-top:24px">
-        <a class="btn red" href="#" data-reservar="${L.slug}">${verboYNombre(t("Reservar en", "Book at"), L.nombre)}</a>
+        <a class="btn red" ${reservaDe(i, L)}>${L.soloEventos ? esc(t("Reservar evento", "Book an event")) + "&nbsp;→" : verboYNombre(t("Reservar en", "Book at"), L.nombre)}</a>
         <a class="btn btn-call-green" href="tel:${esc(L.tel)}" data-llamar data-humano="${esc(L.telHuman)}">${TEL_ICO}<span data-texto>${verboYNombre(t("Llamar a", "Call"), L.nombre)}</span></a>
       </div>
     </div>

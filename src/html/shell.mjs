@@ -38,8 +38,8 @@ export function topbar(i, ruta) {
   const principales = [
     ["/menu", t("La carta", "Menu")],
     ["/locales", t("Locales", "Locations")],
-    ["/experiencias", t("Experiencias", "Experiences")],
     ["/eventos", t("Eventos", "Events")],
+    ["/experiencias", t("Experiencias", "Experiences")],
     ["/contacto", t("Contacto", "Contact")],
   ];
   const enlace = ([p, label]) =>
@@ -137,12 +137,25 @@ export function botonAvisos(i) {
     + `document.body.append(b)}catch(e){}})()</script>`;
 }
 
-// Tarjeta de un modal: <a> si lleva href, <button> si lleva data-*.
-const tarjeta = (attrs, label, sub) =>
-  `<${attrs.href ? "a" : 'button type="button"'} class="pide-card"${Object.entries(attrs)
+// Cómo se reserva en un local: mesa (abre el widget de DISH) o, si es solo de
+// eventos, directo al formulario de /eventos. Devuelve los atributos del <a>.
+const formEventos = (i) => i.ruta("/eventos") + "#contact-eventos";
+export const reservaDe = (i, L) => (L.soloEventos
+  ? `href="${formEventos(i)}"`
+  : `href="#" data-reservar="${L.slug}"`);
+
+// Tarjeta de un modal: <a> si lleva href, <button> si lleva data-*. `sello` es
+// el aviso en caja roja («Solo eventos»), tan ancha como lo que tenga encima.
+const tarjeta = (attrs, label, sub, sello) => {
+  const etiqueta = attrs.href ? "a" : 'button type="button"';
+  const texto = `<span class="pide-card-label">${esc(label)}</span>`
+    + (sub ? `<span class="pide-card-sub">${sub}</span>` : "")
+    + (sello ? `<span class="pide-card-sub pide-card-sello">${esc(sello)}</span>` : "");
+  return `<${etiqueta} class="pide-card"${Object.entries(attrs)
     .map(([k, v]) => ` ${k}="${esc(v)}"`).join("")}>`
-  + `<span class="pide-card-label">${esc(label)}</span><span class="pide-card-sub">${sub}</span>`
-  + `</${attrs.href ? "a" : "button"}>`;
+    + (sello ? `<span class="pide-card-pila">${texto}</span>` : texto)
+    + `</${attrs.href ? "a" : "button"}>`;
+};
 const cerrarBarra = (cls) =>
   `<div class="${cls}-closebar"><button type="button" class="${cls}-close" aria-label="Cerrar" data-cerrar>×</button></div>`;
 
@@ -150,11 +163,14 @@ export function modales(i, locales) {
   const { t, lang } = i;
   const L = [locales.chamberi, locales.bernabeu];
   const ext = { target: "_blank", rel: "noreferrer" };
-  const tarjetasLocal = (attrs) => L.map((l) =>
-    tarjeta({ ...attrs(l), "data-nombre": l.nombre }, l.nombre, esc(l.dir))).join("\n        ");
+  const tarjetasReserva = L.map((l) => (l.soloEventos
+    ? tarjeta({ href: formEventos(i) }, l.nombre, "", t("Solo eventos", "Events only"))
+    : tarjeta({ "data-reservar": l.slug }, l.nombre, esc(l.dir)))).join("\n        ");
+  // Domicilio solo sale de Chamberí: no hay local que elegir.
+  const desde = esc(locales.chamberi.nombre);
   // Datos que necesita la isla para montar el widget de DISH de cada local.
   const dish = {};
-  for (const l of L) dish[l.slug] = { nombre: l.nombre, eid: l.eid };
+  for (const l of L.filter((x) => !x.soloEventos)) dish[l.slug] = { nombre: l.nombre, eid: l.eid };
   const aviso = lang === "en"
     ? "If you book at <strong>3:30pm or 10:30pm</strong>, don't cut it too close: <strong>the kitchen closes at :39</strong> and we really want to feed you 😉"
     : "Si reservas a las <strong>15:30 o 22:30</strong>, no apures mucho con la hora, que <strong>a y 39 cerramos la cocina</strong> y os queremos dar de comer 😉";
@@ -164,24 +180,18 @@ export function modales(i, locales) {
     <div data-paso="inicio">
       <h3 class="pide-title">${esc(t("¿Cómo quieres pedir?", "How would you like to order?"))}</h3>
       <div class="pide-options">
-        ${tarjeta({ href: E.TAKEAWAY_URL, ...ext }, t("Recoger", "Pickup"), esc(t("te ahorras el envío", "skip the delivery fee")))}
+        ${tarjeta({ href: E.TAKEAWAY_URL, ...ext }, t("Recoger", "Pickup"), esc(t("te ahorras el envío", "skip the delivery fee")),
+          t(`Solo ${locales.chamberi.nombre}`, `${locales.chamberi.nombre} only`))}
         ${tarjeta({ "data-ir": "domicilio" }, t("Domicilio", "Delivery"), esc(t("Uber Eats o Glovo", "Uber Eats or Glovo")))}
       </div>
     </div>
     <div data-paso="domicilio" hidden>
-      <h3 class="pide-title">${esc(t("¿Desde qué local?", "From which spot?"))}</h3>
-      <div class="pide-options">
-        ${tarjetasLocal((l) => ({ "data-ir": "plataforma", "data-local": l.slug }))}
-      </div>
-      <button type="button" class="pide-volver" data-ir="inicio">← ${esc(t("Volver", "Back"))}</button>
-    </div>
-    <div data-paso="plataforma" hidden>
       <h3 class="pide-title">${esc(t("¿Con qué app?", "Which app?"))}</h3>
       <div class="pide-options">
-        ${tarjeta({ href: E.UBER_CHAMBERI, ...ext, "data-uber": "", "data-href-chamberi": E.UBER_CHAMBERI, "data-href-bernabeu": E.UBER_BERNABEU }, "Uber Eats", '<span data-local-nombre></span>')}
-        ${tarjeta({ href: E.GLOVO_URL, ...ext }, "Glovo", '<span data-local-nombre></span>')}
+        ${tarjeta({ href: E.UBER_CHAMBERI, ...ext }, "Uber Eats", desde)}
+        ${tarjeta({ href: E.GLOVO_URL, ...ext }, "Glovo", desde)}
       </div>
-      <button type="button" class="pide-volver" data-ir="domicilio">← ${esc(t("Volver", "Back"))}</button>
+      <button type="button" class="pide-volver" data-ir="inicio">← ${esc(t("Volver", "Back"))}</button>
     </div>
   </div>
 </div>
@@ -191,7 +201,7 @@ export function modales(i, locales) {
     ${cerrarBarra("pide")}
     <h3 class="pide-title">${esc(t("¿En qué local?", "Which location?"))}</h3>
     <div class="pide-options">
-      ${tarjetasLocal((l) => ({ "data-reservar": l.slug }))}
+      ${tarjetasReserva}
     </div>
   </div>
 </div>
@@ -217,7 +227,7 @@ export function footer(i, locales) {
       <b>${esc(l.nombre)}</b>
       <div>${esc(l.dirLineas.join(" "))}</div>
       <div>${esc(l.cp)} Madrid</div>
-      <div class="foot-mas"><a href="#" class="link-hover" data-reservar="${l.slug}">${esc(t("Reservar", "Book"))} →</a></div>
+      <div class="foot-mas"><a ${reservaDe(i, l)} class="link-hover">${esc(l.soloEventos ? t("Reservar evento", "Book an event") : t("Reservar", "Book"))} →</a></div>
     </div>`;
   return `<footer class="foot" data-screen-label="footer">
   <div class="foot-word">DUM DUM<span class="tm">™</span></div>
@@ -226,7 +236,7 @@ export function footer(i, locales) {
     ${local(locales.chamberi)}
     ${local(locales.bernabeu)}
     <div>
-      <b>${esc(t("Horarios", "Hours"))}</b>
+      <b>${esc(t("Horarios Chamberí", "Chamberí hours"))}</b>
       <div>13.00 — 15.39</div>
       <div>20.00 — 22.39</div>
       <div class="foot-mas">${esc(t("Todos los días", "Every day"))}</div>

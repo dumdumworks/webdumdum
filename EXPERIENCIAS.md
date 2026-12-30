@@ -2,6 +2,18 @@
 
 La portada /experiencias distingue las plazas individuales del taller privado. /experiencias/talleres carga únicamente su propio módulo y el SDK de tarjeta de Square Sandbox durante el bloqueo de plazas. Ambas rutas existen también bajo /en. Las fechas se muestran en hora de Madrid. La respuesta del servidor determina el precio y las plazas.
 
+## Revisar Experiencias en privado
+
+En la copia protegida, **Editar talleres** abre la pestaña **Experiencias** junto a Carta y Avisos. **Guardar borrador** conserva otra versión. **Ver web privada** abre el resultado en su contexto. Volver a cargar la página para ver los últimos cambios guardados.
+
+- **Sección Experiencias** controla la sección entera. **Visibilidad de esta ficha** controla un taller. Una ficha nueva empieza en **Borrador · solo editor**.
+- Seleccionar **Vista previa privada** en ambos controles para ver el taller y simular el total. **Próximamente · privado** muestra la ficha sin simulación. **Oculto** la retira también de su enlace directo. Estos controles solo afectan a la copia protegida.
+- **Publicado** está bloqueado. La prueba de plazas solo calcula un precio en el navegador. En esta revisión no se solicitan datos de clientes, se guardan reservas ni se contacta con pasarelas de pago.
+
+El generador independiente `scripts/revision/build.mjs` necesita una compilación informativa. Ejecutar `node build.mjs` con `CF_PAGES=1` y `XP_INFORMATION_ONLY=1`, sin variables de vista previa. Después, ejecutar `node scripts/revision/build.mjs <directorio-nuevo-fuera-del-repo>`. El manifiesto de `scripts/revision/assets.mjs` combina esa salida con los recursos gráficos y fuentes del mismo build. Evitar cualquier archivo adicional en la carpeta de salida.
+
+Esta salida exige un servidor de revisión que autentique **todas** las rutas antes de servir archivos. No subirla a Pages, a una carpeta pública ni a la web habitual. El servidor entrega la copia de Carta en lectura, rechaza la publicación y limita las escrituras al catálogo de revisión. La copia de este PC y la compartida guardan sus propias versiones.
+
 ## Experiencias en la copia local del editor de Carta
 
 El entorno de borradores abre directamente la pestaña **Experiencias** junto a Carta y Avisos. Identificarlo por **Borradores locales** y **Solo en este PC**. Carta permite consultar una copia e importar platos sin editar el original. Avisos se mantiene desconectado.
