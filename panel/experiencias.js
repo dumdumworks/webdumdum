@@ -247,7 +247,7 @@ export async function mount(
   function section(label, help = "") {
     const s = fold(main, label, opened.has(label));
     s.className = "xe-section";
-    s.ontoggle = () => (s.open ? opened.add(label) : opened.delete(label));
+    s.dataset.section = label;
     if (help) s.append(el("p", help, "xe-help"));
     return s;
   }
@@ -273,8 +273,7 @@ export async function mount(
     record = r;
     model = r ? structuredClone(r.draft) : blank();
     dirty = false;
-    opened = new Set(["Presentación"]);
-    render();
+    render(true);
     notify(
       r
         ? "Versión " + r.revision + " · " + states[r.state]
@@ -704,7 +703,16 @@ export async function mount(
     label.append(pick);
     return label;
   }
-  function render() {
+  function render(resetSections = false) {
+    // A dish can be added before the browser delivers the queued toggle event.
+    // Read the current details before replacing them, ignoring detached nodes.
+    opened = resetSections
+      ? new Set(["Presentación"])
+      : new Set(
+          [...main.querySelectorAll(".xe-section[open]")].map(
+            (s) => s.dataset.section,
+          ),
+        );
     const m = model;
     sidebar.replaceChildren(
       row(
@@ -873,6 +881,29 @@ export async function mount(
           "xe-help",
         ),
       );
+    }
+    if (shared && Array.isArray(record?.reviewNotes)) {
+      const notes = record.reviewNotes;
+      const review = section(
+        "Revisión de la versión guardada · v" +
+          record.revision +
+          (notes.length
+            ? " · " + notes.length + (notes.length === 1 ? " aviso" : " avisos")
+            : ""),
+        "Guarda para actualizar estos avisos. Revisa también recetas, costes, sala y permisos con el equipo.",
+      );
+      if (notes.length) {
+        const list = el("ul");
+        for (const note of notes) list.append(el("li", note));
+        review.append(list);
+      } else {
+        review.append(
+          el(
+            "p",
+            "Revisión automática sin avisos. Falta la aprobación del equipo.",
+          ),
+        );
+      }
     }
     const current = record?.published;
     if (current)

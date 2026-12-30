@@ -60,23 +60,38 @@ for (const init of [menuMovil, estado, home, faq, eventos, ir, carta, galerias])
   init();
 const list = document.querySelector(".xp-home .xp-grid"),
   shop = document.querySelector(".xp-shop .xp-grid");
+// Keep review controls in the layout so they cannot cover a price or a link.
+if (list) list.parentElement.prepend(bar);
+if (shop) shop.before(bar);
 const summary = (d) =>
-  money(d.price) + t(" por persona · ", " per person · ") + d.duration + " min";
+  money(d.price) +
+  t(" por persona · ", " per person · ") +
+  [
+    Math.floor(d.duration / 60) && Math.floor(d.duration / 60) + " h",
+    d.duration % 60 && (d.duration % 60) + " min",
+  ]
+    .filter(Boolean)
+    .join(" ");
 function listing(d) {
   const name = title(d, en),
     article = el("article");
   const s = (en && d.en.subtitle) || d.es.subtitle;
+  const action = link(
+    t("Ver el taller →", "View workshop →"),
+    path + "/talleres?taller=" + d.id,
+    "btn red",
+  );
+  action.setAttribute(
+    "aria-label",
+    t("Ver el taller", "View workshop") + " · " + name,
+  );
   article.append(
     mediaElement(d.photo || "/img/taller/02-masa-800.jpg", name),
     el("p", d.mode === "soon" ? t("PRÓXIMAMENTE", "COMING SOON") : s, "tiny"),
     el("h2", name),
-    el("p", (en && d.en.description) || d.es.description),
     el("strong", summary(d)),
-    link(
-      t("Ver el taller →", "View workshop →"),
-      path + "/talleres?taller=" + d.id,
-      "btn red",
-    ),
+    el("p", (en && d.en.description) || d.es.description),
+    action,
   );
   return article;
 }
@@ -132,7 +147,25 @@ function detail(d) {
     box.append(choose, total, submit, msg);
   }
   box.append(link(t("← Volver a Experiencias", "← Back to Experiences"), path));
-  shop.replaceChildren(card(d, en), box);
+  const copy = card(d, en);
+  const jump = link(
+    d.mode === "soon"
+      ? t("Ver estado", "Check status")
+      : t("Simular plazas ↓", "Try seats ↓"),
+    "#review-seats",
+    "review-jump",
+  );
+  box.id = "review-seats";
+  box.tabIndex = -1;
+  jump.addEventListener("click", (event) => {
+    event.preventDefault();
+    box.focus({ preventScroll: true });
+    box.scrollIntoView({ block: "start" });
+  });
+  const price = el("div", summary(d), "review-price");
+  price.append(jump);
+  copy.querySelector("h1").after(price);
+  shop.replaceChildren(copy, box);
 }
 async function refresh() {
   const res = await fetch("/api/review", { cache: "no-store" });

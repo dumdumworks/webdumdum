@@ -39,8 +39,57 @@
   max-width: 85vw;
   background: #9c0c1a;
 }
-.xp-home article strong {
-  margin: 0 0 22px;
+.xp .review-bar {
+  position: static;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 15px auto;
+  flex-wrap: wrap;
+  padding-block: 0;
+  gap: 0 10px;
+}
+.review-bar a,
+.review-jump {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.xp-home {
+  padding-top: 20px;
+}
+.xp-home h1 {
+  font-size: clamp(36px, 7vw, 94px);
+  margin: 10px 0 24px;
+}
+.xp-home article strong,
+.review-price {
+  color: #991329;
+  font-weight: 650;
+}
+.review-price {
+  display: none;
+}
+@media (max-width: 760px) {
+  .review-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 12px;
+    margin-bottom: 10px;
+  }
+  .review-jump {
+    text-decoration: underline;
+  }
+}
+@media (min-width: 761px) {
+  .xp-home article img {
+    max-height: 32vh;
+    min-height: 180px;
+  }
+  .xp-home h2 {
+    margin-bottom: 10px;
+  }
 }
 .xp-home article img {
   border-radius: 8px;

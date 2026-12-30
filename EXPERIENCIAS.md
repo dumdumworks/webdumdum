@@ -4,6 +4,18 @@ La portada /experiencias distingue las plazas individuales del taller privado. /
 
 ## Revisar Experiencias en privado
 
+### Auditoría del 30 de diciembre de 2026
+
+La vista de revisión reserva espacio a su barra para que no cubra la ficha. Cada botón de taller tiene un nombre accesible distinto. La portada muestra precio y duración antes del párrafo largo. En el detalle móvil hay un resumen al inicio y un acceso que lleva el foco al panel de simulación. Estos cambios de presentación se limitan a `scripts/revision`.
+
+En un ensayo con dos fichas, a 1366 × 900 los botones pasaron de comenzar a 1008 px a hacerlo a 775 px. A 390 × 844 el resumen de precio del primer detalle comienza a 465 px. Comprobar de nuevo al cambiar textos o fotos. Probar teclado, regreso al listado, cambios de idioma y anchos de 320, 390, 768, 1024, 1366 y 1440 px. Un botón de reserva de mesa no debe inducir a pensar que reserva una plaza.
+
+El panel privado puede recibir avisos de la última versión guardada. No publican, certifican ni bloquean cambios. Al importar un plato, el editor conserva los desplegables abiertos aunque la selección se haga antes de que el navegador notifique su apertura.
+
+**Antes del lanzamiento** validar en el alojamiento aislado el artefacto informativo por separado. Revisar la cabecera, el acceso a Eventos, la portada, la ficha, los grupos y el enlace de consulta en español e inglés. Verificar que la vista informativa no utiliza API de compra, SDK de pago, textos internos ni controles de revisión. Probar la reversión al artefacto anterior. No trasladar la salida privada a la web pública.
+
+### Uso del editor
+
 En la copia protegida, **Editar talleres** abre la pestaña **Experiencias** junto a Carta y Avisos. **Guardar borrador** conserva otra versión. **Ver web privada** abre el resultado en su contexto. Volver a cargar la página para ver los últimos cambios guardados.
 
 - **Sección Experiencias** controla la sección entera. **Visibilidad de esta ficha** controla un taller. Una ficha nueva empieza en **Borrador · solo editor**.
