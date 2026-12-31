@@ -237,7 +237,7 @@ ${seccion("06", t("Al frente", "At the helm"),
           : `<div class="ev-service">${dentro}</div>`;
       }).join("\n    ")}
   </div>
-  <p style="margin-top:24px"><a class="link-underline" href="${i.ruta("/experiencias/talleres")}">${t("¿Vienes por tu cuenta? Ver talleres por plazas", "Coming solo? See individual workshop tickets")} →</a></p>
+  ${i.experiencias ? `<p style="margin-top:24px"><a class="link-underline" href="${i.ruta("/experiencias/talleres")}">${t("¿Vienes por tu cuenta? Ver talleres por plazas", "Coming solo? See individual workshop tickets")} →</a></p>` : ""}
   <p class="tiny muted" style="margin-top:24px">${esc(t("* Si necesitas un evento fuera del restaurante, pregúntanos.", "* If you need an event outside the restaurant, just ask."))}</p>
 </section>
 

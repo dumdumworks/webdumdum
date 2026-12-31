@@ -14,7 +14,7 @@ export function localMedia(path, video = false) {
       (video && /^\/img\/menu\/[a-zA-Z0-9_.-]+\.(mp4|webm)$/i.test(path)))
   );
 }
-export function mediaElement(path, label) {
+export function mediaElement(path, label, draftBase = "") {
   if (!localMedia(path, true)) return el("span");
   const video = /\.(mp4|webm)$/i.test(path);
   const node = el(video ? "video" : "img");
@@ -26,19 +26,24 @@ export function mediaElement(path, label) {
     node.alt = label;
     node.loading = "lazy";
   }
-  node.src = path;
+  node.src = path.startsWith("/img/menu/xp-") ? draftBase + path : path;
   return node;
 }
 export function title(spec, en) {
   return (en && spec?.en?.title) || spec?.es?.title || "";
 }
-export function card(spec, en = false, { compact = false } = {}) {
+export function card(
+  spec,
+  en = false,
+  { compact = false, draftBase = "" } = {},
+) {
   const root = el("div", "", "xp-copy");
   const t = (es, english) => (en ? english : es);
   const copy = (k) => (en && spec.en[k]) || spec.es[k] || "";
   const tr = (o, k) => (en && o[k + "En"]) || o[k] || "";
   if (!compact) {
-    if (spec.photo) root.append(mediaElement(spec.photo, copy("title")));
+    if (spec.photo)
+      root.append(mediaElement(spec.photo, copy("title"), draftBase));
     root.append(
       el(
         "small",
@@ -78,7 +83,7 @@ export function card(spec, en = false, { compact = false } = {}) {
       if (last !== tr(d, "section"))
         box.append(el("h3", (last = tr(d, "section"))));
       const dish = el("div", "", "xp-dish");
-      if (d.photo) dish.append(mediaElement(d.photo, tr(d, "name")));
+      if (d.photo) dish.append(mediaElement(d.photo, tr(d, "name"), draftBase));
       const info = el("div");
       info.append(el("b", tr(d, "name") + " × " + d.quantity));
       for (const k of ["detail", "allergens", "alternatives"])
@@ -110,7 +115,8 @@ export function card(spec, en = false, { compact = false } = {}) {
   if (!compact && spec.media.some((m) => m.src)) {
     const box = section(t("Fotos y vídeos", "Gallery"));
     for (const m of spec.media)
-      if (m.src) box.append(mediaElement(m.src, m.alt || copy("title")));
+      if (m.src)
+        box.append(mediaElement(m.src, m.alt || copy("title"), draftBase));
   }
   return root;
 }

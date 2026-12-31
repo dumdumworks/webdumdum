@@ -17,6 +17,7 @@ export async function editorRequest({ request, env }, media = false) {
     origin !== env.XP_PREVIEW_ORIGIN ||
     pathname !== (media ? "/api/xp-media" : "/api/xp-editor") ||
     env.XP_SANDBOX_PREVIEW !== "1" ||
+    env.XP_VISIBILITY ||
     env.XP_INFORMATION_ONLY === "1" ||
     !env.XP_EDITOR_BRIDGE ||
     env.XP_EDITOR_BRIDGE === env.XP_WEB_BRIDGE ||

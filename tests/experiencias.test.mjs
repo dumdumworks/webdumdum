@@ -1,17 +1,32 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { onRequest } from "../functions/api/experiences/[op].js";
-import { soloInformacion } from "../src/html/modo-experiencias.mjs";
+import {
+  modoExperiencias,
+  soloInformacion,
+} from "../src/html/modo-experiencias.mjs";
+import { paginaCarta } from "../functions/_generado/carta.js";
 import { checkBuild } from "../scripts/check-experiencias.mjs";
 
 test("La revisión del artefacto rechaza el modo de publicación equivocado", () => {
-  const info = soloInformacion(process.env);
-  checkBuild(info ? "info" : "sandbox");
-  assert.throws(
-    () => checkBuild(info ? "sandbox" : "info"),
-    /Modo de compra inesperado/,
-  );
+  const current = modoExperiencias(process.env);
+  checkBuild(current);
+  for (const other of ["draft", "info", "sandbox"].filter(
+    (mode) => mode !== current,
+  ))
+    assert.throws(
+      () => checkBuild(other),
+      /Modo de (compra|visibilidad) inesperado/,
+    );
+  const menu = JSON.parse(readFileSync("dist/menu.base.json", "utf8"));
+  for (const lang of ["es", "en"]) {
+    const page = paginaCarta(lang, menu);
+    assert.equal(page.includes("/experiencias"), current !== "draft");
+    assert.ok(
+      page.includes('href="' + (lang === "en" ? "/en" : "") + '/eventos"'),
+    );
+  }
 });
 
 const origin = "https://qa.webdumdum.pages.dev";
@@ -91,6 +106,7 @@ test("La web solo reenvía operaciones públicas sin credenciales del navegador"
   assert.equal((await call("list", { body: "[" })).status, 400);
   assert.equal((await call("list", { site: "same-site" })).status, 403);
   for (const settings of [
+    { XP_VISIBILITY: "draft" },
     { XP_SANDBOX_PREVIEW: "" },
     { XP_INFORMATION_ONLY: "1" },
   ])
@@ -183,6 +199,14 @@ test("En Pages solo la vista previa elegida puede compilar la compra", () => {
   assert.equal(soloInformacion({ XP_INFORMATION_ONLY: "1" }), true);
   assert.equal(soloInformacion({ CF_PAGES: "1" }), true);
   assert.equal(soloInformacion(preview), false);
+  assert.equal(modoExperiencias({ CF_PAGES: "1" }), "draft");
+  assert.equal(
+    modoExperiencias({ CF_PAGES: "1", XP_INFORMATION_ONLY: "1" }),
+    "draft",
+  );
+  assert.equal(modoExperiencias({ XP_INFORMATION_ONLY: "1" }), "info");
+  for (const XP_VISIBILITY of ["draft", "live", "unknown"])
+    assert.equal(modoExperiencias({ ...preview, XP_VISIBILITY }), "draft");
   for (const patch of [
     { XP_SANDBOX_PREVIEW: "" },
     { XP_INFORMATION_ONLY: "1" },
@@ -199,11 +223,19 @@ test("En Pages solo la vista previa elegida puede compilar la compra", () => {
     assert.equal(soloInformacion({ ...preview, ...patch }), true);
 });
 
-test("El selector de idioma del taller enlaza con la ficha del otro idioma", () => {
+test("Las fichas en ambos idiomas solo se generan fuera del modo borrador", () => {
   for (const [prefix, lang, target] of [
     ["", "en", "/en/experiencias/talleres"],
     ["/en", "es", "/experiencias/talleres"],
   ]) {
+    if (modoExperiencias(process.env) === "draft") {
+      assert.equal(existsSync("dist" + prefix + "/experiencias.html"), false);
+      assert.equal(
+        existsSync("dist" + prefix + "/experiencias/talleres.html"),
+        false,
+      );
+      continue;
+    }
     const page = readFileSync(
       "dist" + prefix + "/experiencias/talleres.html",
       "utf8",
@@ -216,6 +248,18 @@ test("El selector de idioma del taller enlaza con la ficha del otro idioma", () 
 
 test("El taller recibe solo sus scripts, ambos idiomas y enlaces separados para grupos", () => {
   for (const prefix of ["", "/en"]) {
+    if (modoExperiencias(process.env) === "draft") {
+      const groups = readFileSync(
+        "dist" + prefix + "/taller-team-building.html",
+        "utf8",
+      );
+      assert.doesNotMatch(
+        groups,
+        /\/experiencias|squarecdn|catalogo-xp|assets\/talleres\./i,
+      );
+      assert.ok(groups.includes('href="' + prefix + '/menu"'));
+      continue;
+    }
     const home = readFileSync("dist" + prefix + "/experiencias.html", "utf8");
     const page = readFileSync(
       "dist" + prefix + "/experiencias/talleres.html",

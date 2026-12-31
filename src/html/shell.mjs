@@ -39,7 +39,7 @@ export function topbar(i, ruta) {
     ["/menu", t("La carta", "Menu")],
     ["/locales", t("Locales", "Locations")],
     ["/eventos", t("Eventos", "Events")],
-    ["/experiencias", t("Experiencias", "Experiences")],
+    ...(i.experiencias ? [["/experiencias", t("Experiencias", "Experiences")]] : []),
     ["/contacto", t("Contacto", "Contact")],
   ];
   const enlace = ([p, label]) =>

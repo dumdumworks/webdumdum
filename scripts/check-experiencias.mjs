@@ -9,7 +9,10 @@ export function checkBuild(
   mode,
   dist = fileURLToPath(new URL("../dist/", import.meta.url)),
 ) {
-  assert.ok(["info", "sandbox"].includes(mode), "Indica info o sandbox");
+  assert.ok(
+    ["draft", "info", "sandbox"].includes(mode),
+    "Indica draft, info o sandbox",
+  );
   const read = (file) =>
     readFileSync(join(dist, file), "utf8").replaceAll("\r", "");
   const assets = readdirSync(join(dist, "assets")).filter((f) =>
@@ -28,6 +31,38 @@ export function checkBuild(
     assert.ok(!bytes.includes("https://web.squarecdn.com/"));
   }
   const headers = read("_headers");
+  const draft = read("panel/index.html").includes('data-xp-mode="draft"');
+  assert.equal(draft, mode === "draft", "Modo de visibilidad inesperado");
+  if (draft) {
+    const files = readdirSync(dist, { recursive: true }).map((name) =>
+      name.replaceAll("\\", "/"),
+    );
+    for (const name of files) {
+      if (name.startsWith("panel/")) continue;
+      assert.doesNotMatch(
+        name,
+        /(^|\/)(experiencias\b|catalogo-xp\.|talleres\.|xp-[0-9a-f-]{36}\.)/i,
+      );
+      if (
+        /\.(html|js|json|xml|txt)$/.test(name) ||
+        ["_headers", "_redirects"].includes(name)
+      )
+        assert.doesNotMatch(
+          read(name),
+          /\/experiencias\b|\/api\/experiences\b|\/api\/xp-editor|\/panel\/xp\/|squarecdn\.com/i,
+          name,
+        );
+    }
+    assert.doesNotMatch(
+      read("../functions/_generado/sitemap.js"),
+      /\/experiencias\b/i,
+    );
+    for (const prefix of ["", "/en"]) {
+      assert.match(read(prefix + "/eventos.html"), /\/taller-team-building/);
+      assert.ok(read(prefix + "/404.html"));
+    }
+    return;
+  }
   for (const prefix of ["", "/en"]) {
     const home = prefix + "/experiencias";
     const workshop = home + "/talleres";
@@ -82,7 +117,12 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  const mode = process.argv[2] || "info";
+  const mode = process.argv[2] || "draft";
   checkBuild(mode);
-  console.log("OK · Experiencias · cuatro rutas · " + mode);
+  console.log(
+    "OK · Experiencias · " +
+      (mode === "draft" ? "sin rutas públicas" : "cuatro rutas") +
+      " · " +
+      mode,
+  );
 }

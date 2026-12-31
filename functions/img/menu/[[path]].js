@@ -10,7 +10,8 @@ export async function onRequestGet({ env, params, request }) {
   if (!key) return new Response("Falta la clave", { status: 400 });
   const origin=new URL(request.url).origin;
   const preview= /^https:\/\/[a-z0-9-]+\.webdumdum\.pages\.dev$/.test(origin) && /^xp-[a-f0-9-]{36}\.(jpg|png|webp|mp4|webm)$/.test(key);
-  if(preview && (env.XP_PREVIEW_ORIGIN!==origin||env.XP_SANDBOX_PREVIEW!=="1"||!env.XP_PREVIEW_PHOTOS||env.XP_INFORMATION_ONLY==="1"))return new Response(null,{status:404});
+  if(/^xp-/i.test(key) && (!preview || env.XP_VISIBILITY || env.XP_PREVIEW_ORIGIN!==origin || env.XP_SANDBOX_PREVIEW!=="1" || !env.XP_PREVIEW_PHOTOS || env.XP_INFORMATION_ONLY==="1"))
+    return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
   const bucket=preview?env.XP_PREVIEW_PHOTOS:env.PHOTOS;
   if(!bucket) return new Response("Almacén de fotos no configurado", { status: 500 });
 

@@ -116,7 +116,7 @@ const errors = {
   invalid:
     "Revisa los importes, el aforo, las cantidades, el horario y las variables de los mensajes.",
 };
-async function api(data = {}, path = "/api/xp-editor") {
+async function xpRequest(data, path) {
   const body = JSON.stringify(data);
   if (new TextEncoder().encode(body).length > 65536)
     throw Error(
@@ -142,8 +142,10 @@ async function api(data = {}, path = "/api/xp-editor") {
 }
 export async function mount(
   root,
-  { privateDrafts = false, shared = false } = {},
+  { privateDrafts = false, shared = false, draftBase = "" } = {},
 ) {
+  const api = (data = {}, path = "/api/xp-editor") =>
+    xpRequest(data, draftBase + path);
   let site;
   const readCatalog = async () => {
     const data = await api();
@@ -400,7 +402,7 @@ export async function mount(
       content = el("div", "", "xe-preview");
     const draw = () => {
       content.replaceChildren(
-        card(model, english),
+        card(model, english, { draftBase }),
         el(
           "strong",
           price(model.price) +
@@ -546,7 +548,7 @@ export async function mount(
   let recipes = [];
   function mediaField(obj, key, label, video = false) {
     const wrap = el("div", "", "xe-media");
-    if (obj[key]) wrap.append(mediaElement(obj[key], label));
+    if (obj[key]) wrap.append(mediaElement(obj[key], label, draftBase));
     const upload = el("input");
     upload.type = "file";
     upload.accept =
@@ -558,7 +560,7 @@ export async function mount(
         const file = upload.files[0];
         if (!file) return;
         if (file.size > 8 * 1024 * 1024) throw Error("El archivo supera 8 MB.");
-        const r = await fetch("/api/xp-media", {
+        const r = await fetch(draftBase + "/api/xp-media", {
           method: "POST",
           body: file,
           headers: { "content-type": file.type },
@@ -758,7 +760,7 @@ export async function mount(
             price(r.draft.price),
         ),
       );
-      if (r.draft.photo) b.append(mediaElement(r.draft.photo, ""));
+      if (r.draft.photo) b.append(mediaElement(r.draft.photo, "", draftBase));
       b.append(label);
       sidebar.append(b);
     }
@@ -982,6 +984,8 @@ export async function mount(
           if (k === "") return;
           const d = dishes[Number(k)];
           const path = "/" + (d.image || "").replace(/^\/+/, "");
+          // Las fotos dinámicas de Carta no existen en el almacén de revisión.
+          const separatePhoto = draftBase && path.startsWith("/img/menu/");
           m.menu.push({
             name: d.name,
             nameEn: d.name_en || "",
@@ -992,12 +996,16 @@ export async function mount(
             allergens: Array.isArray(d.alergenos) ? d.alergenos.join(", ") : "",
             recipe: "",
             quantity: 1,
-            photo: localMedia(path) ? path : "",
+            photo: !separatePhoto && localMedia(path) ? path : "",
             visible: true,
             sheet: true,
           });
           render();
           mark();
+          if (separatePhoto)
+            notify(
+              "Plato copiado sin la foto de Carta. Puedes subir una foto privada.",
+            );
         },
         "Añadir desde la carta",
       ),

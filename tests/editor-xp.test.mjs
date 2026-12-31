@@ -5,7 +5,11 @@ import { generateKeyPairSync, sign } from "node:crypto";
 import { onRequest } from "../functions/api/xp-editor.js";
 import { onRequest as upload } from "../functions/api/xp-media.js";
 import { onRequestGet } from "../functions/img/menu/[[path]].js";
-import { soloInformacion } from "../src/html/modo-experiencias.mjs";
+import { onRequest as drafts } from "../functions/panel/xp/[[path]].js";
+import {
+  modoExperiencias,
+  soloInformacion,
+} from "../src/html/modo-experiencias.mjs";
 const origin = "https://pr.webdumdum.pages.dev";
 const env = {
   XP_PREVIEW_ORIGIN: origin,
@@ -39,11 +43,49 @@ const request = (options = {}, extra = {}, token = "", media = false) => {
 test("La ficha informativa conserva la web estática y el editor se sirve con el panel", () => {
   const panel = readFileSync("dist/panel/index.html", "utf8");
   assert.match(panel, /id="tabXp"/);
+  if (modoExperiencias(process.env) === "draft") {
+    assert.match(panel, /data-xp-mode="draft"/);
+    assert.doesNotMatch(panel, /fonts\.(googleapis|gstatic)\.com/);
+    assert.match(panel, /id="tabXp"[^>]+hidden/);
+    return;
+  }
   for (const prefix of ["", "/en"]) {
     const home = readFileSync("dist" + prefix + "/experiencias.html", "utf8");
     assert.equal(home.includes("catalogo-xp."), !soloInformacion(process.env));
     assert.doesNotMatch(home, /xp-editor|XP_EDITOR_BRIDGE/);
   }
+});
+test("El panel exige una configuración privada explícita y rechaza accesos sin sesión", async (t) => {
+  const outbound = t.mock.method(globalThis, "fetch", () => assert.fail("red"));
+  const binding = t.mock.fn(() => assert.fail("servicio"));
+  const base = {
+    XP_VISIBILITY: "draft",
+    XP_DRAFT_ORIGIN: origin,
+    XP_DRAFT_SERVICE: { fetch: binding },
+    ACCESS_TEAM_DOMAIN: "https://fixture.cloudflareaccess.com",
+    ACCESS_AUD: "carta",
+    XP_EDITOR_EMAILS: "qa@example.invalid",
+  };
+  for (const extra of [
+    {},
+    { XP_DRAFT_SERVICE: undefined },
+    { XP_DRAFT_ORIGIN: "https://other.invalid" },
+    { XP_VISIBILITY: "" },
+    { XP_VISIBILITY: "live" },
+    { XP_SANDBOX_PREVIEW: "1" },
+  ]) {
+    const request = new Request(origin + "/panel/xp/config", {
+      headers: Object.keys(extra).length
+        ? { "cf-access-jwt-assertion": "synthetic" }
+        : {},
+    });
+    const res = await drafts({ request, env: { ...base, ...extra } });
+    assert.equal(res.status, 404);
+    assert.match(res.headers.get("cache-control"), /no-store/);
+    assert.equal(await res.text(), "");
+  }
+  assert.equal(outbound.mock.callCount(), 0);
+  assert.equal(binding.mock.callCount(), 0);
 });
 test("Editor y multimedia requieren la vista aislada, identidad verificada y permiso explícito", async (t) => {
   const { privateKey, publicKey } = generateKeyPairSync("rsa", {
@@ -83,6 +125,7 @@ test("Editor y multimedia requieren la vista aislada, identidad verificada y per
   });
   const ok = token("qa@example.invalid");
   for (const extra of [
+    { XP_VISIBILITY: "draft" },
     { XP_INFORMATION_ONLY: "1" },
     { XP_EDITOR_BRIDGE: "shop" },
     { XP_EDITOR_EMAILS: "" },
@@ -139,5 +182,19 @@ test("Editor y multimedia requieren la vista aislada, identidad verificada y per
       request: new Request(origin + path),
     });
   assert.equal((await get(env)).status, 404);
+  assert.equal(
+    (await get({ ...env, ...isolated, XP_VISIBILITY: "draft" })).status,
+    404,
+  );
+  assert.equal(
+    (
+      await onRequestGet({
+        env: isolated,
+        params: { path: [key] },
+        request: new Request("https://official.test" + path),
+      })
+    ).status,
+    404,
+  );
   assert.equal(await (await get({ ...env, ...isolated })).text(), "test");
 });

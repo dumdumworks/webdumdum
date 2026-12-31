@@ -25,6 +25,7 @@ export async function onRequest({ request, env, params }) {
   const op = params.op;
   if (
     (!local && !preview) ||
+    env.XP_VISIBILITY ||
     env.XP_INFORMATION_ONLY === "1" ||
     (preview && env.XP_SANDBOX_PREVIEW !== "1") ||
     origin !== env.XP_PREVIEW_ORIGIN ||

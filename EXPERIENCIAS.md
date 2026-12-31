@@ -1,6 +1,17 @@
 # Experiencias · revisión de la web
 
-La portada /experiencias distingue las plazas individuales del taller privado. /experiencias/talleres carga únicamente su propio módulo y el SDK de tarjeta de Square Sandbox durante el bloqueo de plazas. Ambas rutas existen también bajo /en. Las fechas se muestran en hora de Madrid. La respuesta del servidor determina el precio y las plazas.
+## Carta y web oficial en borrador
+
+En Pages la sección queda oculta por defecto. El modo `XP_VISIBILITY=draft` bloquea incluso una configuración previa de Sandbox y también se puede ensayar en local. El build omite las páginas de Experiencias en ambos idiomas, la navegación, el enlace de Eventos, las entradas SEO y del sitemap, los recursos de compra y las redirecciones de la sección. La Carta dinámica usa la misma lista de rutas. Conservar las páginas de grupos y empresas. Ningún ajuste de la vista privada publica la sección.
+
+En la copia aislada de `/panel/`, **Experiencias** aparece junto a **Carta** y **Avisos** cuando el servicio privado confirma la sesión. También se puede entrar por `/panel/#experiencias`. Guardar una ficha conserva su versión como borrador. **Vista previa** enseña la ficha en el editor. **Ver web privada** abre la copia protegida en otra pestaña con su propio control de acceso. Para comprobar un cambio en esa copia, guardarlo y elegir **Vista previa privada** tanto en la sección como en la ficha. Para reservarlo al editor, elegir **Borrador · solo editor**.
+
+### Contrato del ensayo aislado
+
+- Compilar con `CF_PAGES=1` y `XP_VISIBILITY=draft`. Ejecutar `node scripts/check-experiencias.mjs draft` y `node --test tests/*.test.mjs` con el mismo entorno. Probar también el valor por defecto de Pages sin variables de Experiencias. No distribuir la salida local de Sandbox.
+- Proteger `/panel/*` y `/api/*` con Access. En ejecución, el adaptador de borradores necesita `XP_VISIBILITY=draft`, el origen HTTPS exacto `XP_DRAFT_ORIGIN`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, los correos permitidos en `XP_EDITOR_EMAILS` y el enlace interno `XP_DRAFT_SERVICE`. Sin configuración o sin permiso, la pestaña queda oculta. No configurar Sandbox ni credenciales comerciales en este ensayo.
+- El servicio comprueba de nuevo la identidad y solo admite configuración, edición de borradores, visibilidad privada y medios. La URL interna `panel-drafts.invalid` solo identifica el tráfico del enlace, sin ruta DNS. Las fotos de borradores pasan por el panel autenticado y nunca por el almacén público. La pestaña lee platos de la copia de Carta sin guardarlos allí.
+- Comprobar en una sesión nueva que las cuatro rutas, sus enlaces directos y los medios privados siguen cerrados después de guardar. Para retirar la pestaña basta con desconectar el enlace de pruebas y recargar el panel. Mantener el modo borrador y conservar las versiones. La apertura pública exige otro cambio y autorización.
 
 ## Revisar Experiencias en privado
 
@@ -22,7 +33,7 @@ En la copia protegida, **Editar talleres** abre la pestaña **Experiencias** jun
 - Seleccionar **Vista previa privada** en ambos controles para ver el taller y simular el total. **Próximamente · privado** muestra la ficha sin simulación. **Oculto** la retira también de su enlace directo. Estos controles solo afectan a la copia protegida.
 - **Publicado** está bloqueado. La prueba de plazas solo calcula un precio en el navegador. En esta revisión no se solicitan datos de clientes, se guardan reservas ni se contacta con pasarelas de pago.
 
-El generador independiente `scripts/revision/build.mjs` necesita una compilación informativa. Ejecutar `node build.mjs` con `CF_PAGES=1` y `XP_INFORMATION_ONLY=1`, sin variables de vista previa. Después, ejecutar `node scripts/revision/build.mjs <directorio-nuevo-fuera-del-repo>`. El manifiesto de `scripts/revision/assets.mjs` combina esa salida con los recursos gráficos y fuentes del mismo build. Evitar cualquier archivo adicional en la carpeta de salida.
+El generador independiente `scripts/revision/build.mjs` necesita una compilación informativa. Ejecutar `node build.mjs` con `XP_INFORMATION_ONLY=1`, sin `CF_PAGES`, `XP_VISIBILITY` ni variables de vista previa. Después, ejecutar `node scripts/revision/build.mjs <directorio-nuevo-fuera-del-repo>`. El manifiesto de `scripts/revision/assets.mjs` combina esa salida con los recursos gráficos y fuentes del mismo build. Evitar cualquier archivo adicional en la carpeta de salida. Recompilar en modo borrador tras crear la copia protegida.
 
 Esta salida exige un servidor de revisión que autentique **todas** las rutas antes de servir archivos. No subirla a Pages, a una carpeta pública ni a la web habitual. El servidor entrega la copia de Carta en lectura, rechaza la publicación y limita las escrituras al catálogo de revisión. La copia de este PC y la compartida guardan sus propias versiones.
 
@@ -34,9 +45,9 @@ El entorno de borradores abre directamente la pestaña **Experiencias** junto a 
 - El editor exige que el modo privado coincida con la respuesta del catálogo. La única escritura de fichas es **Guardar borrador**. **Vista previa**, **Duplicar** y **Versiones** funcionan sin publicar. **Crear copia local** incluye todas las versiones guardadas y sus medios. El almacenamiento y la autorización de operaciones corresponden al servidor local.
 - Probar en un catálogo de ensayo. Cambiar de pestaña sin perder los textos, guardar con foto y plato, cerrar el servidor y volver a abrir. Verificar que se conserva la ficha, que la vista previa no ofrece compra y que no existe un control para publicar. No adjuntar fichas ni imágenes de trabajo a la PR.
 
-## Publicación informativa y reversión
+## Ensayo informativo y reversión
 
-En Pages la compilación genera por defecto la página informativa en español e inglés. La persona interesada puede abrir su propio correo con un asunto predefinido. No hay alta, lista de espera, reserva ni envío automático. El taller individual no incluye el módulo de pago, el SDK de Square ni scripts de medición. La ruta de talleres privados se mantiene independiente.
+La compilación informativa local genera una página en español e inglés. La persona interesada puede abrir su propio correo con un asunto predefinido. No hay alta, lista de espera, reserva ni envío automático. El taller individual no incluye el módulo de pago, el SDK de Square ni scripts de medición. La ruta de talleres privados se mantiene independiente.
 
 Para comprobar la versión informativa en local, establecer `XP_INFORMATION_ONLY=1` al compilar y al ejecutar las pruebas. Usar la misma variable en ejecución para cerrar la API. Repetir después sin la variable para probar la compra local de Sandbox. Cada compilación sustituye el directorio de salida anterior.
 
@@ -63,14 +74,15 @@ Para el ensayo local, el servidor privado de pruebas sirve una copia del panel y
 
 Se admiten imágenes JPEG, PNG y WebP y vídeos MP4 o WebM de hasta 8 MB en la galería. Usar material de prueba apto para visualizarse por URL. Las rutas de medios no son privadas. La ficha admite hasta 64 KiB por operación, 10 medios, 40 actividades y 60 platos. No cargar datos personales. No se ha configurado ni desplegado ninguna vista remota en esta revisión.
 
-Ejecutar la comprobación sobre la compilación que se va a revisar. El comando solo lee los archivos de `dist`. Comprueba las cuatro rutas, el selector de idioma, la caché, los recursos y la separación entre la ficha de consulta y la compra. Si se omite el modo, exige la versión informativa.
+Ejecutar la comprobación sobre la compilación que se va a revisar. El comando lee `dist` y, en modo borrador, también el sitemap generado. Si se omite el modo, exige la versión oculta.
 
 | Compilación local | Comprobación tras ejecutar `node build.mjs` |
 | --- | --- |
+| Oculta, con `XP_VISIBILITY=draft` | `node scripts/check-experiencias.mjs draft` |
 | Informativa, con `XP_INFORMATION_ONLY=1` | `node scripts/check-experiencias.mjs info` |
 | Compra de pruebas, sin variables de Pages ni modo informativo | `node scripts/check-experiencias.mjs sandbox` |
 
-El segundo modo verifica también el nombre y el contenido del paquete de tarjeta. Un resultado correcto solo acredita los archivos locales. Antes de publicar hay que verificar los recursos, la caché y TLS en el destino autorizado.
+El modo de compra verifica también el nombre y el contenido del paquete de tarjeta. Un resultado correcto solo acredita los archivos locales. Antes de publicar hay que verificar los recursos, la caché y TLS en el destino autorizado.
 
 Al iniciar el bloqueo, la web transmite el idioma de la ficha (`es` o `en`). Se conserva durante el reintento. El cambio posterior de idioma del enlace privado respeta la selección original de la reserva. El buzón de ensayo está separado de la web. No se incluyen endpoints de correo ni credenciales de envío en la compra. Para ensayar, usar únicamente contactos ficticios con dominio `@example.invalid`.
 
@@ -80,7 +92,8 @@ Configurar solo en el servidor aislado, sin publicar valores en el repositorio n
 
 | Variable | Uso |
 | --- | --- |
-| XP_INFORMATION_ONLY | Con valor 1 fuerza el modo informativo y bloquea la API. Tiene prioridad sobre la vista previa. |
+| XP_VISIBILITY | `draft` bloquea la compra y oculta la sección. Cualquier otro valor no vacío también la oculta y desactiva el adaptador privado. |
+| XP_INFORMATION_ONLY | Con valor 1, bloquea la API. En local genera la vista informativa si no hay `XP_VISIBILITY`. En Pages mantiene la sección oculta. |
 | XP_SANDBOX_PREVIEW | Solo para una vista previa aislada, con valor 1 al compilar y ejecutar. En Pages la URL de compilación CF_PAGES_URL debe coincidir exactamente con XP_PREVIEW_ORIGIN. |
 | XP_PREVIEW_ORIGIN | Origen exacto sin barra final, incluido el puerto local |
 | XP_SANDBOX_URL | Origen del servicio de pruebas, sin ruta |

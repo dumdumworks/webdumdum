@@ -22,6 +22,7 @@ export function idioma(lang, rutasEn = []) {
   const en = lang === "en";
   return {
     lang: en ? "en" : "es",
+    experiencias: rutasEn.includes("/experiencias"),
     t: (es, enTxt) => (en ? (enTxt || es) : es),
     ruta: (p) => (en && rutasEn.includes(p) ? "/en" + (p === "/" ? "/" : p) : p),
   };

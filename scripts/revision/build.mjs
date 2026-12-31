@@ -10,6 +10,7 @@ import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { paginaCarta } from "../../functions/_generado/carta.js";
+import { checkBuild } from "../check-experiencias.mjs";
 
 const web = fileURLToPath(new URL("../../", import.meta.url));
 if (!process.argv[2]) throw Error("Falta la carpeta de salida.");
@@ -17,6 +18,7 @@ const target = resolve(process.argv[2]);
 if (target.startsWith(web) || existsSync(target))
   throw Error("Selecciona una carpeta nueva fuera de la web.");
 const source = join(web, "dist");
+checkBuild("info", source);
 const read = (name) => readFileSync(join(source, name), "utf8");
 const out = (name, value) => {
   const file = join(target, name);
