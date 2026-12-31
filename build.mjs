@@ -27,6 +27,8 @@ import { locales as paginaLocales, RUTA as RUTA_LOCALES } from "./src/html/pagin
 import { contacto, RUTA as RUTA_CONTACTO } from "./src/html/paginas/contacto.mjs";
 import { eventos, RUTA as RUTA_EVENTOS } from "./src/html/paginas/eventos.mjs";
 import { tallerTeamBuilding, RUTA as RUTA_TALLER } from "./src/html/paginas/taller-team-building.mjs";
+import { experiencias, talleres, XP, TALLERES } from "./src/html/paginas/experiencias.mjs";
+import { modoExperiencias } from "./src/html/modo-experiencias.mjs";
 import { comidasEmpresa, RUTA as RUTA_COMIDAS_EMPRESA } from "./src/html/paginas/comidas-empresa.mjs";
 import { home, RUTA as RUTA_HOME } from "./src/html/paginas/home.mjs";
 import { noEncontrada, RUTA as RUTA_404 } from "./src/html/paginas/404.mjs";
@@ -35,6 +37,10 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(ROOT, "dist");
 // CF_PAGES solo existe en el build de Cloudflare: lo que dependa de esLocal no se publica.
 const esLocal = !process.env.CF_PAGES;
+const modoXp = modoExperiencias(process.env);
+const borrador = modoXp === "draft";
+const soloInfo = modoXp !== "sandbox";
+const seo = ROUTES_SEO.filter(({ p }) => !borrador || ![XP, TALLERES].includes(p));
 const rd = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 const hash8 = (buf) => crypto.createHash("sha256").update(buf).digest("hex").slice(0, 8);
 
@@ -71,6 +77,7 @@ const islasBuf = await empaquetar("src/islas/islas.js", {
   __AVISOS_JS__: JSON.stringify(avisosJsName), __AVISOS_CSS__: JSON.stringify(avisosCssName),
 });
 const islasName = publicar("islas", "js", islasBuf);
+const talleresName = soloInfo ? null : publicar("talleres", "js", await empaquetar("src/islas/talleres.js"));
 
 // ── 2) CSS unido y MINIFICADO (styles.css sin el @import + styles-2.css) ──
 // Orden IMPORTANTE: styles-2 primero, replicando la cascada del @import original.
@@ -79,7 +86,8 @@ const islasName = publicar("islas", "js", islasBuf);
 // url(...) relativas, que siguen resolviendo desde /assets/ igual que antes.
 const css2 = rd("src/styles-2.css");
 const css1 = rd("src/styles.css").replace(/@import\s+url\(["']styles-2\.css["']\);\s*/i, "");
-const cssMin = await esbuild.transform(css2 + "\n" + css1, { loader: "css", minify: true });
+const cssXp = borrador ? [] : [rd("src/experiencias.css"), rd("panel/ficha.css")];
+const cssMin = await esbuild.transform([css2, css1, ...cssXp].join("\n"), { loader: "css", minify: true });
 const cssBuf = Buffer.from(cssMin.code, "utf8");
 const cssName = `assets/dumdum.${hash8(cssBuf)}.css`;
 fs.writeFileSync(path.join(DIST, cssName), cssBuf);
@@ -102,7 +110,9 @@ fs.writeFileSync(path.join(DIST, cssName), cssBuf);
 // El bloque Consent Mode → Cookiebot → GA va tal cual en cada <head>.
 const ANALITICA = rd("src/html/analitica.html").trimEnd();
 const DATOS_HTML = {
-  locales: LOCALES, seo: ROUTES_SEO, raiz: ROOT,
+  catalogAsset: soloInfo ? null : publicar("catalogo-xp", "js", await empaquetar("src/islas/catalogo-xp.js")),
+  soloInfo,
+  locales: LOCALES, seo, raiz: ROOT,
   galerias: JSON.parse(rd("galerias.json")), eventos: JSON.parse(rd("eventos.json")), carta: JSON.parse(rd("menu.json")),
   ldGlobal: JSON.parse(rd("src/html/ld-global.json")),
 };
@@ -110,7 +120,10 @@ function escribirPaginaHtml(render, ruta, lang, rutasEn) {
   const i = idioma(lang, rutasEn);
   const html = documento({
     i, ruta, ...render(i, DATOS_HTML),
-    analitica: ANALITICA, css: cssName, islas: islasName,
+    // Los enlaces privados de reserva no deben cargar etiquetas de medición.
+    analitica: ruta === TALLERES ? "" : ANALITICA, css: cssName,
+    pagoSandbox: ruta === TALLERES,
+    islas: ruta === TALLERES ? talleresName : islasName,
   });
   // Ninguna imagen de la página puede faltar (img/ se copia entero a dist/ en el paso 7).
   const faltan = [...html.matchAll(/(?:src|srcset|data-src|data-srcset)="([^"]+)"/g)]
@@ -132,6 +145,7 @@ const PAGINAS_HTML = {
   [RUTA_LOCAL("bernabeu")]: local("bernabeu"),
   [RUTA_EVENTOS]: eventos,
   [RUTA_TALLER]: tallerTeamBuilding,
+  ...(borrador ? {} : { [XP]: experiencias, [TALLERES]: talleres }),
   [RUTA_COMIDAS_EMPRESA]: comidasEmpresa,
   [RUTA_CONTACTO]: contacto,
 };
@@ -153,6 +167,8 @@ const FUENTES_SITEMAP = {
   [RUTA_LOCAL("bernabeu")]: ["src/html/paginas/local.mjs", "src/html/locales.mjs", "galerias.json"],
   [RUTA_EVENTOS]: ["src/html/paginas/eventos.mjs", "eventos.json", "galerias.json"],
   [RUTA_TALLER]: ["src/html/paginas/taller-team-building.mjs", "galerias.json"],
+  [XP]: ["src/html/paginas/experiencias.mjs"],
+  [TALLERES]: ["src/html/paginas/experiencias.mjs", "src/islas/talleres.js"],
   [RUTA_COMIDAS_EMPRESA]: ["src/html/paginas/comidas-empresa.mjs"],
   [RUTA_CONTACTO]: ["src/html/paginas/contacto.mjs", "src/html/locales.mjs"],
   [RUTA_MENU]: ["src/html/paginas/menu.mjs", "src/html/carta.mjs", "menu.json"],
@@ -177,7 +193,7 @@ const SITEMAP = RUTAS_HTML.map((ruta) => {
   const define = {
     __ANALITICA__: JSON.stringify(ANALITICA), __CSS__: JSON.stringify(cssName),
     __ISLAS__: JSON.stringify(islasName), __LOCALES__: JSON.stringify(LOCALES),
-    __SEO__: JSON.stringify(ROUTES_SEO), __RUTAS_HTML__: JSON.stringify(RUTAS_HTML),
+    __SEO__: JSON.stringify(seo), __RUTAS_HTML__: JSON.stringify(RUTAS_HTML),
   };
   const res = await esbuild.build({
     entryPoints: [path.join(ROOT, "src/html/carta-edge.mjs")],
@@ -226,6 +242,13 @@ if (fs.existsSync(path.join(ROOT, "menu.json"))) {
 // editor de carta, protegido por Cloudflare Access).
 for (const d of ["img", "panel", "fonts"]) {
   if (fs.existsSync(path.join(ROOT, d))) copyDir(d);
+}
+if (borrador) {
+  const file = "panel/index.html";
+  // El editor aislado usa la pila de fuentes del sistema sin contactar a terceros.
+  const panel = rd(file).replace("<html ", '<html data-xp-mode="draft" ')
+    .replace(/<link [^>]*href="https:\/\/fonts\.(?:googleapis|gstatic)\.com[^"]*"[^>]*>/g, "");
+  fs.writeFileSync(path.join(DIST, file), panel);
 }
 
 // ── 5b) Verificar que NINGÚN recurso local del <head> falta en dist/ ──
@@ -358,7 +381,7 @@ ${RUTAS_LIMPIAS.map((p) => p + "\n  Cache-Control: no-cache").join("\n")}
 // Antes vivía suelto en dist/, que este mismo script borra al empezar, así que
 // desaparecía en cada compilación.
 let devCopiados = 0;
-if (esLocal && fs.existsSync(path.join(ROOT, "dev"))) {
+if (esLocal && !soloInfo && fs.existsSync(path.join(ROOT, "dev"))) {
   for (const f of fs.readdirSync(path.join(ROOT, "dev"))) {
     if (!f.endsWith(".html")) continue;
     fs.copyFileSync(path.join(ROOT, "dev", f), path.join(DIST, f));

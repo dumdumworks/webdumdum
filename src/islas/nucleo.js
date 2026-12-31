@@ -17,8 +17,8 @@ export function atenuarAlScroll(el) {
 // Con ratón o dedo, Escape no debe dejar puesto el anillo de foco: el navegador
 // lo pinta porque ha visto una tecla. Con teclado (Tab, Enter, espacio) se queda.
 let conPuntero = false;
-document.addEventListener("pointerdown", () => { conPuntero = true; }, true);
-document.addEventListener("keydown", (e) => {
+globalThis.document?.addEventListener("pointerdown", () => { conPuntero = true; }, true);
+globalThis.document?.addEventListener("keydown", (e) => {
   if (e.key === "Tab" || e.key === "Enter" || e.key === " ") conPuntero = false;
   const activo = document.activeElement;
   if (e.key === "Escape" && conPuntero && activo.matches("a[href], button")) activo.blur();

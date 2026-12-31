@@ -4,6 +4,12 @@
 // al compartir la ruta: img/og/<og>.jpg, 1200×630 (la misma en los dos idiomas).
 // ─────────────────────────────────────────────────────────────
 export const ROUTES_SEO = [
+  { p: "/experiencias", og: "eventos", t: "Experiencias en Madrid · DUM DUM",
+    te: "Experiences in Madrid · DUM DUM", d: "Talleres de dumplings por plazas en Chamberí y experiencias para grupos.",
+    de: "Book a dumpling workshop in Chamberí or plan a private group experience." },
+  { p: "/experiencias/talleres", og: "eventos", t: "Taller de dumplings en Chamberí · DUM DUM",
+    te: "Dumpling workshop in Chamberí · DUM DUM", d: "Consulta las fechas y reserva tu plaza en Madrid. Prepara dumplings y compártelos en la mesa.",
+    de: "See dates and book your spot in Madrid. Make dumplings and share a meal." },
   { p: "/", og: "home", t: "DUM DUM\u2122 \u2014 Dumplings & Desobediencia",
     d: "Los dumplings m\u00e1s diferentes y mejor valorados de Espa\u00f1a. Abiertos todos los d\u00edas. Para tomar, para recoger y a domicilio.",
     te: "DUM DUM\u2122 \u2014 Dumplings & Disobedience",

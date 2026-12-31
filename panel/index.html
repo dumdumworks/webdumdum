@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Editor de Carta · DUM DUM</title>
+<link rel="stylesheet" href="/panel/experiencias.css">
 <link rel="icon" href="/favicon.ico?v=3" sizes="any" />
 <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=3" />
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png?v=3" />
@@ -485,15 +486,17 @@
     <div class="views" role="group" aria-label="Qué quieres editar">
       <button type="button" class="view-tab" id="tabCarta" aria-pressed="true">Carta</button>
       <button type="button" class="view-tab" id="tabAvisos" aria-pressed="false">Avisos</button>
+      <button type="button" class="view-tab" id="tabXp" aria-pressed="false" hidden>Experiencias</button>
     </div>
     <div class="spacer"></div>
     <div class="save-pill" id="savePill"><span class="dot"></span><span id="saveTxt">Guardado · en vivo</span></div>
     <button class="btn-ghost" id="viewSite">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
-      Ver en la web
+      <span id="viewSiteLabel">Ver en la web</span>
     </button>
   </header>
 
+  <div id="bodyXp" hidden></div>
   <div class="body" id="bodyCarta">
     <!-- Sidebar -->
     <aside class="sidebar">
@@ -1737,19 +1740,46 @@
   function setDirty(){dirty=true;ui.setPill("dirty","Sin guardar");}
 
   // ── cambio de vista ──
+  let vistaPrivada;
   function mostrar(v){
     if(v===vista)return;
     pills[vista]=ui.getPill();vista=v;
-    const av=v==="avisos";
-    $("#bodyCarta").hidden=av;$("#bodyAvisos").hidden=!av;
-    $("#tabCarta").setAttribute("aria-pressed",String(!av));$("#tabAvisos").setAttribute("aria-pressed",String(av));
-    $("#brandSub").textContent=av?"Editor de avisos":"Editor de carta";
+    const av=v==="avisos", xp=v==="experiencias";
+    $("#bodyCarta").hidden=av||xp;$("#bodyAvisos").hidden=!av;$("#bodyXp").hidden=!xp;
+    $("#tabCarta").setAttribute("aria-pressed",String(!av&&!xp));$("#tabAvisos").setAttribute("aria-pressed",String(av));
+    $("#tabXp").setAttribute("aria-pressed",String(xp));
+    $("#savePill").hidden=xp;
+    $("#viewSite").hidden=xp&&!vistaPrivada;
+    $("#viewSiteLabel").textContent=xp?"Ver web privada":"Ver en la web";
+    $("#brandSub").textContent=xp?"Experiencias":av?"Editor de avisos":"Editor de carta";
     const p=pills[v];if(p)ui.setPill(p.cls,p.txt);
     if(av&&!cargado)cargar();
   }
   $("#tabCarta").onclick=()=>mostrar("carta");
   $("#tabAvisos").onclick=()=>mostrar("avisos");
-  $("#viewSite").onclick=()=>window.open(vista==="avisos"?"/":"/menu","_blank","noopener");
+  function activarExperiencias(options){
+    $("#tabXp").hidden=false;
+    let editor;
+    $("#tabXp").onclick=()=>{
+      mostrar("experiencias");
+      editor??=import("/panel/experiencias.js").then(m=>m.mount($("#bodyXp"),options)).catch(()=>{
+        $("#bodyXp").textContent="No se pudo cargar el editor de pruebas. Vuelve a abrir la pestaña.";
+        editor=null;
+      });
+    };
+    if(location.hash==="#experiencias")$("#tabXp").click();
+  }
+  if(document.documentElement.dataset.xpMode==="draft"){
+    fetch("/panel/xp/config",{cache:"no-store",redirect:"error",mode:"same-origin"})
+      .then(r=>r.ok?r.json():null).then(config=>{
+        if(config?.mode!=="draft"||!/^https:\/\/[a-z0-9.-]+\/experiencias$/.test(config.preview))return;
+        vistaPrivada=config.preview;
+        activarExperiencias({privateDrafts:true,shared:true,draftBase:"/panel/xp"});
+      }).catch(()=>{}); // Sin autorización o sin servicio, Carta sigue funcionando.
+  }else if(["127.0.0.1","localhost"].includes(location.hostname)||/^[a-z0-9-]+\.webdumdum\.pages\.dev$/.test(location.hostname)){
+    activarExperiencias();
+  }
+  $("#viewSite").onclick=()=>window.open(vista==="experiencias"?vistaPrivada:vista==="avisos"?"/":"/menu","_blank","noopener,noreferrer");
 
   // ── lista ──
   function pintarLista(){

@@ -1,0 +1,355 @@
+@import "./ficha.css";
+.xe-reference {
+  overflow: auto;
+  min-width: 0;
+  padding: clamp(16px, 4vw, 48px);
+}
+.xe-reference h3 {
+  margin-top: 24px;
+}
+.xe-dishes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(224px, 100%), 1fr));
+  gap: 12px;
+}
+.xe-dishes article {
+  background: white;
+  border: 1px solid #e3e6ea;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+}
+.xe-dishes img {
+  width: 54px;
+  height: 54px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+#bodyXp .xe-local {
+  border-top: 1px solid #e3e6ea;
+  padding-top: 16px;
+  margin-top: 18px;
+  color: #515966;
+  font-size: 13px;
+}
+#bodyXp .xe-local p {
+  margin: 4px 0 12px;
+}
+#bodyXp .xe-notice {
+  overflow-wrap: anywhere;
+}
+#bodyXp {
+  overflow: auto;
+  min-width: 0;
+  background: #f6f7f9;
+  color: #20242a;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  scroll-padding-bottom: 100px;
+}
+#bodyXp .xe-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  flex: 1;
+}
+#bodyXp .xe-list {
+  background: #fff;
+  border-right: 1px solid #e3e6ea;
+  padding: 20px 16px;
+}
+@media (min-width: 941px) {
+  #bodyXp .xe-list {
+    position: sticky;
+    align-self: start;
+    top: 0;
+    max-height: calc(100dvh - 142px);
+    overflow: auto;
+    border-bottom: 1px solid #e3e6ea;
+  }
+}
+#bodyXp .xe-main {
+  padding: 26px clamp(16px, 4vw, 70px) 48px;
+  max-width: 1070px;
+  width: 100%;
+  margin-inline: auto;
+  min-width: 0;
+}
+#bodyXp h1,
+#bodyXp h2,
+#bodyXp h3 {
+  margin: 6px 0;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+#bodyXp h1 {
+  font-size: clamp(23px, 2.4vw, 34px);
+}
+#bodyXp h2 {
+  font-size: 19px;
+}
+#bodyXp small {
+  color: #626a77;
+  font-size: 11px;
+  font-weight: 650;
+}
+#bodyXp .xe-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 12px;
+}
+#bodyXp .xe-row > :first-child {
+  margin-right: auto;
+  min-width: 0;
+}
+#bodyXp button,
+#bodyXp input,
+#bodyXp textarea,
+#bodyXp select {
+  max-width: 100%;
+  font: inherit;
+  border: 1px solid #d6dae1;
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: white;
+  color: inherit;
+  min-width: 0;
+  min-height: 42px;
+}
+#bodyXp input,
+#bodyXp select,
+#bodyXp textarea {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  font-weight: 400;
+  font-size: 15px;
+}
+#bodyXp label {
+  min-width: 0;
+  display: block;
+  font-weight: 600;
+  font-size: 13px;
+}
+#bodyXp label.xe-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+#bodyXp input[type="checkbox"] {
+  width: 18px;
+  min-height: 18px;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: #c4001c;
+}
+#bodyXp button {
+  font-weight: 600;
+  font-size: 13px;
+}
+#bodyXp button:disabled {
+  opacity: 0.42;
+}
+#bodyXp button:hover {
+  border-color: #303840;
+}
+#bodyXp :focus-visible {
+  outline: 3px solid #2966b0;
+  outline-offset: 1px;
+}
+#bodyXp button.xe-primary {
+  background: #cc001b;
+  color: white;
+  border-color: #cc001b;
+}
+#bodyXp button.xe-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+  margin: 10px 0;
+  border-color: transparent;
+  padding: 10px;
+}
+#bodyXp .xe-entry b,
+#bodyXp .xe-entry small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+#bodyXp .xe-entry img {
+  width: 44px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+#bodyXp button.xe-entry[aria-pressed="true"] {
+  background: #fff3f4;
+  border-color: #f2bac0;
+}
+#bodyXp .xe-section {
+  background: white;
+  border: 1px solid #e0e3e9;
+  border-radius: 14px;
+  padding: 0 20px;
+  margin-top: 12px;
+}
+#bodyXp .xe-section[open] {
+  padding-bottom: 22px;
+}
+#bodyXp summary {
+  cursor: pointer;
+  padding: 14px 0;
+  font-weight: 600;
+}
+#bodyXp .xe-section > summary {
+  font-size: 16px;
+  padding: 17px 0;
+}
+#bodyXp p.xe-help {
+  color: #596371;
+  margin: 0 0 14px;
+  line-height: 1.6;
+}
+#bodyXp .xe-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 15px;
+  margin: 12px 0;
+}
+#bodyXp .xe-item {
+  background: #f8f9fa;
+  padding: 14px;
+  border: 1px solid #e3e6ea;
+  border-radius: 12px;
+  margin: 12px 0;
+}
+#bodyXp .xe-media :is(img, video) {
+  max-width: 100%;
+  width: 100%;
+  height: 140px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+#bodyXp output,
+#bodyXp p.xe-live {
+  display: block;
+  background: #e8f4ec;
+  color: #115e40;
+  font-size: 14px;
+  border-radius: 10px;
+  padding: 12px;
+  margin: 12px 0;
+}
+#bodyXp .xe-dock {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: white;
+  border-top: 1px solid #e3e6ea;
+  padding: 12px 3%;
+  z-index: 3;
+  box-shadow: 0 -4px 16px #23262e08;
+}
+#bodyXp .xe-notice {
+  margin: 0 auto 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1b6045;
+  flex: 1 1 200px;
+}
+#bodyXp .xe-error {
+  color: #b00018;
+}
+#bodyXp dialog {
+  border: 0;
+  border-radius: 16px;
+  width: min(760px, 94vw);
+  padding: 24px;
+  color: inherit;
+  max-height: 88dvh;
+}
+#bodyXp dialog::backdrop {
+  background: #0b152d70;
+}
+#bodyXp .xe-preview {
+  padding: 20px;
+  max-width: 100%;
+  background: #fff9ef;
+  margin: auto;
+  font-size: 16px;
+}
+#bodyXp dialog > select {
+  margin-bottom: 16px;
+}
+@media (max-width: 940px) {
+  .app:has(#tabXp:not([hidden])) .topbar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 14px;
+  }
+  .app:has(#tabXp:not([hidden])) .views:first-of-type,
+  .app:has(#tabXp:not([hidden])) .topbar > .views {
+    flex: 1 1 280px;
+    min-width: 0;
+  }
+  .app:has(#tabXp:not([hidden])) .view-tab {
+    padding: 8px;
+    flex: 1;
+    min-width: 0;
+  }
+  #bodyXp .xe-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #bodyXp .xe-list {
+    border-bottom: 1px solid #e3e6ea;
+    padding: 10px 16px;
+  }
+  #bodyXp .xe-list .xe-row {
+    margin: 0 0 6px;
+  }
+  #bodyXp .xe-main {
+    padding-top: 12px;
+  }
+}
+@media (max-width: 630px) {
+  #bodyXp .xe-grid {
+    grid-template-columns: 1fr;
+  }
+  #bodyXp .xe-dock {
+    gap: 5px;
+    padding: 9px;
+  }
+  #bodyXp .xe-dock button {
+    flex: 1 1 auto;
+    padding: 9px 5px;
+    font-size: 12px;
+  }
+  #bodyXp .xe-notice {
+    flex-basis: 100%;
+  }
+  #bodyXp .xe-section {
+    padding-inline: 13px;
+  }
+  #bodyXp .xe-item {
+    padding: 10px;
+  }
+  #bodyXp input,
+  #bodyXp textarea,
+  #bodyXp select {
+    font-size: 16px;
+  }
+  #bodyXp dialog {
+    padding: 14px;
+  }
+}

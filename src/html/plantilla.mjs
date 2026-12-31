@@ -22,6 +22,7 @@ export function idioma(lang, rutasEn = []) {
   const en = lang === "en";
   return {
     lang: en ? "en" : "es",
+    experiencias: rutasEn.includes("/experiencias"),
     t: (es, enTxt) => (en ? (enTxt || es) : es),
     ruta: (p) => (en && rutasEn.includes(p) ? "/en" + (p === "/" ? "/" : p) : p),
   };
@@ -82,7 +83,7 @@ const PREFERENCIA = '(function(){try{var v=localStorage.getItem("dumdum.lang");i
 //   analitica → src/html/analitica.html; el banner de Cookiebot sale en el
 //               idioma de la página (data-culture), no en el del navegador
 //   css, islas → rutas en dist/ (con hash)
-export function documento({ i, ruta, titulo, desc, cuerpo, ld, analitica, css, islas, precargas }) {
+export function documento({ i, ruta, titulo, desc, cuerpo, ld, analitica, css, islas, precargas, pagoSandbox = false }) {
   const urlEs = ORIGIN + ruta;
   const urlEn = ORIGIN + "/en" + (ruta === "/" ? "/" : ruta);
   const url = i.lang === "en" ? urlEn : urlEs;
@@ -97,7 +98,9 @@ export function documento({ i, ruta, titulo, desc, cuerpo, ld, analitica, css, i
 <html lang="${i.lang}">
 <head>
   <meta charset="UTF-8">
-  <script>${PREFERENCIA}</script>
+  ${pagoSandbox && !islas ? `<meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'none'; frame-src 'none'; connect-src 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">` : pagoSandbox ? `<meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https://api.squareupsandbox.com; script-src 'self' https://sandbox.web.squarecdn.com; frame-src 'self' https://sandbox.web.squarecdn.com https://api.squareupsandbox.com; connect-src 'self' https://sandbox.web.squarecdn.com https://pci-connect.squareupsandbox.com; style-src 'self' 'unsafe-inline' https://sandbox.web.squarecdn.com; img-src 'self' data: https://sandbox.web.squarecdn.com; font-src 'self' https://cash-f.squarecdn.com https://square-fonts-production-f.squarecdn.com">` : `<script>${PREFERENCIA}</script>`}
 
   ${analitica.replace('id="Cookiebot"', `id="Cookiebot" data-culture="${i.lang.toUpperCase()}"`)}
 
@@ -140,7 +143,7 @@ ${bloquesLd ? bloquesLd + "\n" : ""}
   <link rel="preload" href="/fonts/HelveticaNeue-Roman.woff2" as="font" type="font/woff2" crossorigin>
 ${precargas || ""}
   <link rel="stylesheet" href="/${css}">
-  <script src="/${islas}" defer></script>
+  ${islas ? `<script src="/${islas}" defer></script>` : ""}
 </head>
 <body>
 ${cuerpo}
